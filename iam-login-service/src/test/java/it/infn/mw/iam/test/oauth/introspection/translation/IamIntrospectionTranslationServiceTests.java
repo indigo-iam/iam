@@ -82,7 +82,7 @@ class IamIntrospectionTranslationServiceTests {
   }
 
   @Test
-  void shouldReturnOriginalClaimsWhenNoRulesAreFound() throws Exception {
+  void shouldReturnOriginalClaimsWhenNoRulesAreFound() {
 
     IntrospectionResponse response =
         activeResponse(Map.of("sub", "user123", "email", "user@example.org"));
@@ -102,7 +102,7 @@ class IamIntrospectionTranslationServiceTests {
   }
 
   @Test
-  void shouldApplyTranslationRulesToClaims() throws Exception {
+  void shouldApplyTranslationRulesToClaims() {
 
     IntrospectionResponse response = activeResponse(Map.of("sub", "user123"));
 
@@ -127,7 +127,7 @@ class IamIntrospectionTranslationServiceTests {
   }
 
   @Test
-  void shouldReturnInactiveWhenTranslationFails() throws Exception {
+  void shouldReturnInactiveWhenTranslationFails() {
 
     IntrospectionResponse response = activeResponse(Map.of("sub", "user123"));
 
@@ -164,7 +164,7 @@ class IamIntrospectionTranslationServiceTests {
 
   @Test
   @SuppressWarnings("unchecked")
-  void shouldNotModifyOriginalClaimsWhenTranslationChangesNestedValues() throws Exception {
+  void shouldNotModifyOriginalClaimsWhenTranslationChangesNestedValues() {
 
     List<String> originalEntitlements = new ArrayList<>(List.of("external:read", "external:write"));
 
