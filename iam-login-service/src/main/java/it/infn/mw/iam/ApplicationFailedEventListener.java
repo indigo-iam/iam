@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationFailedEvent;
@@ -33,8 +35,8 @@ public class ApplicationFailedEventListener implements ApplicationListener<Appli
     Throwable root =
         NestedExceptionUtils.getMostSpecificCause(event.getException());
 
-    LOG.error("Application failed to start: {}", root.getMessage());
-    LOG.debug("Cause: {}", event.getException().getCause().getMessage(),
-        event.getException().getCause());
+    LOG.error("Application failed to start: {}", sanitizeForLogging(root.getMessage()));
+    LOG.debug("Cause: {}",
+        sanitizeForLogging(event.getException().getCause().getMessage()));
   }
 }

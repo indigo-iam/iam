@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.saml.validator;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -53,13 +55,14 @@ public class DefaultSamlValidator
 
     if (checks.isPresent()) {
       ValidatorResult result = checks.get().validate(samlCredentials);
-      LOG.debug("{} validation result: {} {}", samlCredentials, result.getStatus(),
-          result.getMessage());
+      LOG.debug("SAML validation result: {} {}", result.getStatus(),
+          sanitizeForLogging(result.getMessage()));
       if (!result.isSuccess()) {
         throw new ValidatorError(result.getMessage());
       }
     } else {
-      LOG.debug("No checks defined for entity: {}", samlCredentials.getRemoteEntityID());
+      LOG.debug("No checks defined for entity: {}",
+          sanitizeForLogging(samlCredentials.getRemoteEntityID()));
     }
   }
 

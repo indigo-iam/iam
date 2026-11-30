@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.core.oidc.FederationException.invalidTrustChain;
 
 import java.time.Clock;
@@ -65,7 +67,7 @@ public class TrustChainValidator {
         TrustChain tc = validate(chain);
         validChains.add(tc);
       } catch (FederationException e) {
-        LOG.warn("Invalid chain discarded: {}", e.getMessage());
+        LOG.warn("Invalid chain discarded: {}", sanitizeForLogging(e.getMessage()));
       }
     }
 
