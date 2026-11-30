@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.jwk;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Maps.newHashMap;
@@ -146,7 +148,7 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
       try {
         return signedJwt.verify(verifier.get());
       } catch (JOSEException e) {
-        LOG.warn(SIGNATURE_VERIFICATION_ERROR_MSG, e.getMessage(), e);
+        LOG.warn(SIGNATURE_VERIFICATION_ERROR_MSG, sanitizeForLogging(e.getMessage()));
       }
     } else {
       /* RFC 7517 states that kid is optional */
@@ -156,11 +158,13 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
             return true;
           }
         } catch (JOSEException e) {
-          LOG.error("Failed to validate signature with {} error message: {}", v, e.getMessage());
+          LOG.error("Failed to validate signature with {} error message: {}", v,
+              sanitizeForLogging(e.getMessage()));
         }
       }
     }
-    LOG.warn(VERIFIER_NOT_FOUND_MSG, signedJwt.getHeader().getKeyID());
+    LOG.warn(VERIFIER_NOT_FOUND_MSG,
+        sanitizeForLogging(signedJwt.getHeader().getKeyID()));
     return false;
   }
 
@@ -168,7 +172,7 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
     try {
       jwt.sign(signer);
     } catch (JOSEException e) {
-      LOG.error(SIGNATURE_ERROR_MSG, e.getMessage(), e);
+      LOG.error(SIGNATURE_ERROR_MSG, sanitizeForLogging(e.getMessage()));
     }
   }
 

@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.profile.common;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Strings.isNullOrEmpty;
 import static com.nimbusds.jwt.JWTClaimNames.AUDIENCE;
 import static it.infn.mw.iam.core.oauth.IamOAuthRequestParameters.AUD_KEY;
@@ -337,7 +339,8 @@ public abstract class BaseAccessTokenBuilder implements AccessTokenBuilder {
       builder.claim(ACT, actClaimContent);
 
     } catch (ParseException e) {
-      LOG.error("Error getting claims from subject token: {}", e.getMessage(), e);
+      LOG.error("Error getting claims from subject token: {}",
+          sanitizeForLogging(e.getMessage()));
     }
   }
 

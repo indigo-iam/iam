@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
 import java.net.URLEncoder;
@@ -104,8 +106,8 @@ public class DefaultOidcTokenRequestor implements OidcTokenRequestor {
 
       return Optional.of(response);
     } catch (Exception jsonParsingError) {
-      LOG.error("Error parsing token endpoint response: {}. input: {}",
-          jsonParsingError.getMessage(), e.getResponseBodyAsString(), jsonParsingError);
+      LOG.error("Error parsing OIDC token endpoint response: {}",
+          sanitizeForLogging(jsonParsingError.getMessage()));
 
       return Optional.empty();
     }

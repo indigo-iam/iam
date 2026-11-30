@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.service.aup;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static java.util.Objects.isNull;
 
 import java.time.Clock;
@@ -57,19 +59,19 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
 
     if (!aup.isPresent()) {
       LOG.debug("AUP signature not needed for account '{}': AUP is not defined",
-          account.getUsername());
+          sanitizeForLogging(account.getUsername()));
       return false;
     }
 
     if (account.isServiceAccount()) {
       LOG.debug("AUP signature not needed for account '{}': Account is a service account",
-          account.getUsername());
+          sanitizeForLogging(account.getUsername()));
       return false;
     }
 
     if (isNull(account.getAupSignature())) {
       LOG.debug("AUP signature needed for account '{}': no signature record found for user",
-          account.getUsername());
+          sanitizeForLogging(account.getUsername()));
       return true;
     }
 
@@ -88,7 +90,8 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
         String signatureNeededString = (signatureNeeded ? "needed" : "not needed");
         LOG.debug(
             "AUP signature {} for account '{}': Now '{}' AUP signature time '{}', AUP signature end of validity '{}'",
-            signatureNeededString, account.getUsername(), now, signatureTime, signatureValidTime);
+            signatureNeededString, sanitizeForLogging(account.getUsername()), now, signatureTime,
+            signatureValidTime);
         return signatureNeeded;
       }
 
@@ -98,7 +101,7 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
     // The signature is needed anyway since it was done before the last changes to the AUP
     LOG.debug(
         "AUP signature needed for account '{}': AUP signature time '{}', AUP last modified time '{}'",
-        account.getUsername(), signatureTime, aupLastModifiedTime);
+        sanitizeForLogging(account.getUsername()), signatureTime, aupLastModifiedTime);
 
     return true;
   }

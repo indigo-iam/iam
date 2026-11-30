@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.util;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.Enumeration;
 
 import javax.servlet.http.HttpServletRequest;
@@ -33,7 +35,7 @@ public class DumpHeadersFilter extends CommonsRequestLoggingFilter {
     while (headerNames.hasMoreElements()) {
       String headerName = headerNames.nextElement();
 
-      logger.debug(String.format("%s -> %s", headerName, request.getHeader(headerName)));
+      logger.debug("Request header present: " + sanitizeForLogging(headerName));
     }
 
   }

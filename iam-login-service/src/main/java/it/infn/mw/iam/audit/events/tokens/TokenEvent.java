@@ -51,7 +51,7 @@ public abstract class TokenEvent extends IamAuditApplicationEvent {
     try {
       this.payload = token.getJWTClaimsSet().getClaims();
     } catch (ParseException e) {
-      LOG.warn(e.getMessage(), e);
+      LOG.warn("Unable to parse token claims for audit event");
       this.payload = Maps.newHashMap();
     }
   }
