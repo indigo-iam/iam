@@ -29,7 +29,7 @@ import org.springframework.security.oauth2.provider.OAuth2Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import dev.samstevens.totp.exceptions.QrGenerationException;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamQrGenerationException;
 import it.infn.mw.iam.api.account.multi_factor_authentication.IamTotpMfaService;
 import it.infn.mw.iam.api.account.multi_factor_authentication.authenticator_app.error.BadMfaCodeError;
 import it.infn.mw.iam.api.common.ErrorDTO;
@@ -107,7 +107,7 @@ public class AuthenticatorAppSettingsController {
       dto.setDataUri(dataUri);
 
       return dto;
-    } catch (QrGenerationException e) {
+    } catch (IamQrGenerationException e) {
       throw new BadMfaCodeError(CODE_GENERATION_ERROR);
     }
   }

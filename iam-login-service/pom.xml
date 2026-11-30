@@ -409,11 +409,15 @@
       <artifactId>httpclient</artifactId>
     </dependency>
 
-    <!-- Secret, TOTP, QR code generator for multi-factor authentication -->
+    <!-- Base32 encoding and QR code generation for TOTP MFA -->
     <dependency>
-      <groupId>dev.samstevens.totp</groupId>
-      <artifactId>totp</artifactId>
-      <version>1.7.1</version>
+      <groupId>commons-codec</groupId>
+      <artifactId>commons-codec</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.google.zxing</groupId>
+      <artifactId>core</artifactId>
+      <version>3.5.3</version>
     </dependency>
     
     <dependency>
