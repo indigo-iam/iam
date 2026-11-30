@@ -254,11 +254,9 @@ public class AuthenticationHolderEntity implements Serializable {
     }
     requestParameters.forEach((k, v) -> {
       if (v == null) {
-        logger.warn("The request parameter {} has a null value.", k);
+        logger.warn("A request parameter has a null value");
       } else if (v.length() > 2048) {
-        logger.warn(
-            "The length of the request parameter {} exceeds 2048 characters, with the value: {}...",
-            k, v.substring(0, 20));
+        logger.warn("A request parameter exceeds 2048 characters");
       } else {
         this.requestParameters.put(k, v);
       }

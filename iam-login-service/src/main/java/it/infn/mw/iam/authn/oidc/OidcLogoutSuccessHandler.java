@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -89,13 +91,15 @@ public class OidcLogoutSuccessHandler implements LogoutSuccessHandler {
         .findFirst();
 
       if (client.isEmpty()) {
-        LOG.debug("OIDC logout: no matching client found in audiences {}", audience);
+        LOG.debug("OIDC logout: no matching client found in audiences {}",
+            sanitizeForLogging(String.valueOf(audience)));
         response.sendRedirect(fallback);
         return;
       }
 
       if (!client.get().getPostLogoutRedirectUris().contains(redirectUri)) {
-        LOG.debug("OIDC logout redirect denied: invalid redirect URI {}", redirectUri);
+        LOG.debug("OIDC logout redirect denied: invalid redirect URI {}",
+            sanitizeForLogging(redirectUri));
         response.sendRedirect(fallback);
         return;
       }

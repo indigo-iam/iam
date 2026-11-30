@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.scope.pdp;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -87,13 +89,13 @@ public class OpaScopePolicyEngine extends DefaultScopePolicyEngine {
         throw new ScopePolicyException("OPA returned an empty response");
       }
 
-      LOG.debug("OPA response body: {}", response.getBody());
+      LOG.debug("OPA response received");
 
       return body;
 
     } catch (RestClientException e) {
 
-      LOG.error("Error retrieving OPA response: {}", e.getMessage());
+      LOG.error("Error retrieving OPA response: {}", sanitizeForLogging(e.getMessage()));
       throw new ScopePolicyException("Unable to contact OPA", e);
     }
   }

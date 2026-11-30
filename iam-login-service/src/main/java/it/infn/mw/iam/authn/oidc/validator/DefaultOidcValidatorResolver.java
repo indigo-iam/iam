@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.oidc.validator;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static java.util.Collections.emptyMap;
 import static java.util.Objects.nonNull;
 import static java.util.Optional.ofNullable;
@@ -56,7 +58,8 @@ public class DefaultOidcValidatorResolver implements ValidatorResolver<JWT> {
         .collect(toMap(OidcProvider::getIssuer,
             p -> configParser.parseValidatorProperties(p.getValidator())));
     } catch (ValidatorConfigError e) {
-      LOG.error("Error parsing oidc token validation rules: {}", e.getMessage(), e);
+      LOG.error("Error parsing oidc token validation rules: {}",
+          sanitizeForLogging(e.getMessage()));
     } finally {
       checksByIssuer = checks;
     }

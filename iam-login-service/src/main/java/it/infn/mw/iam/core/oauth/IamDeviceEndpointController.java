@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.core.oauth.IamOAuth2RequestFactory.splitBySpace;
 import static it.infn.mw.iam.core.oauth.IamOAuthRequestParameters.APPROVAL_ATTRIBUTE_KEY;
 import static it.infn.mw.iam.core.oauth.IamOAuthRequestParameters.APPROVE_DEVICE_PAGE;
@@ -128,7 +130,9 @@ public class IamDeviceEndpointController {
     Set<String> allowedScopes = client.getScope();
 
     if (!scopeService.scopesMatch(allowedScopes, requestedScopes)) {
-      logger.error("Client asked for {} but is allowed {}", requestedScopes, allowedScopes);
+      logger.error("Client asked for {} but is allowed {}",
+          sanitizeForLogging(String.valueOf(requestedScopes)),
+          sanitizeForLogging(String.valueOf(allowedScopes)));
       throw OAuth2ProtocolException
         .invalidScope("One or more requested scope is not allowed for client '" + clientId + "'");
     }

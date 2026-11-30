@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.x509;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -89,15 +91,17 @@ public class IamX509AuthenticationUserDetailService
 
     String principal = (String) token.getPrincipal();
 
-    LOG.debug("Loading IAM account for X.509 principal '{}'", principal);
+    LOG.debug("Loading IAM account for X.509 principal '{}'",
+        sanitizeForLogging(principal));
 
     IamAccount account = accountRepository.findByCertificateSubject(principal).orElseThrow(() -> {
       final String msg = String.format("No IAM account found for X.509 principal '%s'", principal);
-      LOG.debug(msg);
+      LOG.debug("{}", sanitizeForLogging(msg));
       return new UsernameNotFoundException(msg);
     });
 
-    LOG.debug("Found IAM account {} linked to principal '{}'", account, principal);
+    LOG.debug("Found IAM account {} linked to principal '{}'", account.getUuid(),
+        sanitizeForLogging(principal));
 
     return buildUserFromIamAccount(account, token);
 

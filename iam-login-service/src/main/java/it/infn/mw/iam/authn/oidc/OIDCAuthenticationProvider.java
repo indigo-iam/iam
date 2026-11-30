@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.authn.ExternalAuthenticationHandlerSupport.EXT_AUTHN_UNREGISTERED_USER_AUTH;
 import static it.infn.mw.iam.authn.multi_factor_authentication.IamAuthenticationMethodReference.AuthenticationMethodReferenceValues.EXT_OIDC_PROVIDER;
 import static java.util.Objects.isNull;
@@ -199,7 +201,7 @@ public class OIDCAuthenticationProvider implements AuthenticationProvider {
         return acrClaim.toString();
       }
     } catch (ParseException e) {
-      LOG.error("Error parsing JWT claims: {}", e.getMessage());
+      LOG.error("Error parsing JWT claims: {}", sanitizeForLogging(e.getMessage()));
     }
     return null;
   }

@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.saml;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Strings.isNullOrEmpty;
 
 import java.time.Duration;
@@ -202,7 +204,7 @@ public class DefaultMetadataLookupService
         }
 
       } catch (MetadataProviderException e) {
-        LOG.warn("Error accessing metadata for entity: {}", idpName, e);
+        LOG.warn("Error accessing metadata for entity: {}", sanitizeForLogging(idpName));
       }
 
     }

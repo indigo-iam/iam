@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.introspection.model;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.text.ParseException;
 import java.util.List;
 import java.util.Map;
@@ -80,7 +82,8 @@ public class DelegatingOpaqueTokenIntrospector implements OpaqueTokenIntrospecto
       String introspectionEndpoint = discovery.path(INTROSPECTION_ENDPOINT_KEY).asText(null);
 
       if (introspectionEndpoint == null || introspectionEndpoint.isBlank()) {
-        LOG.info("Failed introspection of token, no introspection endpoint found for {}", issuer);
+        LOG.info("Failed introspection of token, no introspection endpoint found for {}",
+            sanitizeForLogging(issuer));
         return inactive();
       }
 
@@ -88,7 +91,8 @@ public class DelegatingOpaqueTokenIntrospector implements OpaqueTokenIntrospecto
           new SpringOpaqueTokenIntrospector(introspectionEndpoint, restTemplate);
       return introspector.introspect(token);
     } catch (Exception t) {
-      LOG.error("Failed introspection of token issued by {}: {}", issuer, t.getMessage());
+      LOG.error("Failed introspection of token issued by {}: {}",
+          sanitizeForLogging(issuer), sanitizeForLogging(t.getMessage()));
       return inactive();
     }
   }
@@ -97,7 +101,7 @@ public class DelegatingOpaqueTokenIntrospector implements OpaqueTokenIntrospecto
     try {
       return JWTParser.parse(token).getJWTClaimsSet().getIssuer();
     } catch (ParseException e) {
-      LOG.info("Token parsing failed: {}", e.getMessage());
+      LOG.info("Token parsing failed: {}", sanitizeForLogging(e.getMessage()));
       return null;
     }
   }

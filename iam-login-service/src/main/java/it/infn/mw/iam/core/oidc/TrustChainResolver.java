@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.core.oidc.FederationException.invalidTrustChain;
 
 import java.net.MalformedURLException;
@@ -165,8 +167,9 @@ public class TrustChainResolver {
         }
       } catch (FederationException e) {
         invalidChains++;
-        LOG.warn("Failed to resolve authority {} for entity {}: {}", superior.getValue(), subId,
-            e.getMessage());
+        LOG.warn("Failed to resolve authority {} for entity {}: {}",
+            sanitizeForLogging(superior.getValue()), sanitizeForLogging(subId),
+            sanitizeForLogging(e.getMessage()));
       }
     }
 

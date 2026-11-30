@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.scope.pdp;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.core.oauth.scope.matchers.RegexpScopeMatcher.regexpMatcher;
 import static it.infn.mw.iam.persistence.model.IamScopePolicy.MatchingPolicy.EQ;
 import static it.infn.mw.iam.persistence.model.IamScopePolicy.MatchingPolicy.PATH;
@@ -54,7 +56,8 @@ public class DecisionContext {
   private final Cache<String, ScopeMatcher> matchersCache;
 
   public DecisionContext(Cache<String, ScopeMatcher> matchersCache, Set<String> requestedScopes) {
-    LOG.debug("Decision context created for scopes '{}'", requestedScopes);
+    LOG.debug("Decision context created for scopes '{}'",
+        sanitizeForLogging(String.valueOf(requestedScopes)));
     requestedScopes.forEach(s -> scopeStatus.put(s, ScopeStatus.UNPROCESSED));
     this.matchersCache = matchersCache;
   }
@@ -63,7 +66,7 @@ public class DecisionContext {
     if (!scopeStatus.get(scope).equals(ScopeStatus.DENY)) {
       scopeStatus.put(scope, ScopeStatus.PERMIT);
     } else {
-      LOG.debug("Permit on scope {} ignored. Former DENY overrides", scope);
+      LOG.debug("Permit on scope {} ignored. Former DENY overrides", sanitizeForLogging(scope));
     }
   }
 
@@ -121,22 +124,26 @@ public class DecisionContext {
 
   protected void applyScopePolicy(String scope, IamScopePolicy p, IamAccount a) {
     LOG.debug("Evaluating {} policy #{} ('{}') against scope '{}' for account '{}'",
-        p.getPolicyType(), p.getId(), p.getDescription(), scope, a.getUsername());
+        p.getPolicyType(), p.getId(), sanitizeForLogging(p.getDescription()),
+        sanitizeForLogging(scope), sanitizeForLogging(a.getUsername()));
 
     if (!policyApplicableToScope(p, scope)) {
       LOG.debug("{} policy #{} ('{}') NOT APPLICABLE to scope '{}' for account '{}'",
-          p.getPolicyType(), p.getId(), p.getDescription(), scope, a.getUsername());
+          p.getPolicyType(), p.getId(), sanitizeForLogging(p.getDescription()),
+          sanitizeForLogging(scope), sanitizeForLogging(a.getUsername()));
       return;
     }
 
     if (p.isPermit()) {
       LOG.debug("{} policy #{} ('{}') PERMITS scope '{}' for account '{}'", p.getPolicyType(),
-          p.getId(), p.getDescription(), scope, a.getUsername());
+          p.getId(), sanitizeForLogging(p.getDescription()),
+          sanitizeForLogging(scope), sanitizeForLogging(a.getUsername()));
       permitScope(scope);
 
     } else {
       LOG.debug("{} policy #{} ('{}') DENIES scope '{}' for account '{}'", p.getPolicyType(),
-          p.getId(), p.getDescription(), scope, a.getUsername());
+          p.getId(), sanitizeForLogging(p.getDescription()),
+          sanitizeForLogging(scope), sanitizeForLogging(a.getUsername()));
       denyScope(scope);
     }
   }

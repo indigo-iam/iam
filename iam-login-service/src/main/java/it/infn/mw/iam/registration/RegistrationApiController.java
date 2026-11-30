@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.registration;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.api.utils.ValidationErrorUtils.stringifyValidationError;
 import static java.lang.String.format;
 
@@ -153,7 +155,7 @@ public class RegistrationApiController {
       model.addAttribute("verificationSuccess", true);
       SecurityContextHolder.clearContext();
     } catch (ScimResourceNotFoundException e) {
-      LOG.warn(e.getMessage());
+      LOG.warn("Registration activation failed: {}", sanitizeForLogging(e.getMessage()));
       String message = "Activation failed: " + e.getMessage();
       model.addAttribute("verificationMessage", message);
       model.addAttribute("verificationFailure", true);

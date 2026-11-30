@@ -16,6 +16,7 @@
 package it.infn.mw.iam.test.oauth.scope.pdp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -124,8 +125,8 @@ class DefaultScopeFilterLoggingTests {
   @Test
   void dashboardAdminKeepsLoginScopesWhenPolicyDeniesAll() {
     enableDashboardWithEarlyFail();
-    Set<String> loginScopes = Set.of("openid", "email", "profile", "offline_access",
-        "scim:read", "scim:write", "iam:admin.read", "iam:admin.write");
+    Set<String> loginScopes = Set.of("openid", "email", "profile", "offline_access", "scim:read",
+        "scim:write", "iam:admin.read", "iam:admin.write");
     when(engine.apply(loginScopes, account, CLIENT_ID)).thenReturn(Set.of());
 
     assertEquals(loginScopes, filter.filterScopes(loginScopes, account, CLIENT_ID));
@@ -171,5 +172,30 @@ class DefaultScopeFilterLoggingTests {
     assertEquals("Scope policy removed scopes {} for client {}", event.getMessage());
     assertEquals(expectedScopes, event.getArgumentArray()[0]);
     assertEquals(CLIENT_ID, event.getArgumentArray()[1]);
+  }
+
+  @Test
+  void sanitizesRemovedScopesAndClientIdBeforeLogging() {
+    properties.getScopeAuthz().setEarlyFail(false);
+
+    String maliciousScope = "storage.read:/\r\nFORGED";
+    String maliciousClientId = "client\r\nFORGED";
+
+    Set<String> requested = Set.of("openid", maliciousScope);
+
+    when(engine.apply(requested, account, maliciousClientId)).thenReturn(Set.of("openid"));
+
+    assertEquals(Set.of("openid"), filter.filterScopes(requested, account, maliciousClientId));
+
+    assertEquals(1, appender.list.size());
+
+    ILoggingEvent event = appender.list.get(0);
+
+    assertEquals(Level.INFO, event.getLevel());
+    assertEquals(Set.of("storage.read:/__FORGED"), event.getArgumentArray()[0]);
+    assertEquals("client__FORGED", event.getArgumentArray()[1]);
+
+    assertFalse(event.getFormattedMessage().contains("\r"));
+    assertFalse(event.getFormattedMessage().contains("\n"));
   }
 }

@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.x509;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.config.IamProperties.ExternalAuthAttributeSectionBehaviour.HIDDEN;
 
 import java.io.IOException;
@@ -111,7 +113,7 @@ public class IamX509PreauthenticationProcessingFilter
 
     if (credential.isPresent() && credential.get().failedVerification()) {
       LOG.warn("X.509 client credential failed verification: {}",
-          credential.get().verificationError());
+          sanitizeForLogging(credential.get().verificationError()));
       return Optional.empty();
     }
 
@@ -122,7 +124,7 @@ public class IamX509PreauthenticationProcessingFilter
 
   protected void logX509CredentialInfo(IamX509AuthenticationCredential cred) {
     LOG.debug("Found valid X.509 credential in request with principal subject '{}'",
-        cred.getSubject());
+        sanitizeForLogging(cred.getSubject()));
   }
 
   @Override

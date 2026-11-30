@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.introspection;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.text.ParseException;
 import java.time.Clock;
 import java.util.Date;
@@ -117,8 +119,8 @@ public class IamIntrospectionService implements IntrospectionService {
           } else {
             OAuth2AuthenticatedPrincipal introspectionResult = introspector.introspect(tokenValue);
 
-            LOG.info("Introspection result for token issued by {}: active={}", issuer,
-                introspectionResult.getAttribute("active"));
+            LOG.info("Introspection result for token issued by {}: active={}",
+                sanitizeForLogging(issuer), introspectionResult.getAttribute("active"));
 
             response = convertIntrospectionResponse(introspectionResult);
           }
@@ -128,25 +130,25 @@ public class IamIntrospectionService implements IntrospectionService {
     } catch (UnauthorizedClientException e) {
 
       LOG.info("Failed introspection of token, caller={}, client validation error: {}",
-          getCaller(auth), e.getMessage());
+          getCaller(auth), sanitizeForLogging(e.getMessage()));
       return IntrospectionResponse.inactive();
 
     } catch (InvalidTokenException | InvalidGrantException e) {
 
       LOG.info("Failed introspection of token, caller={}, invalid token value: {}", getCaller(auth),
-          e.getMessage());
+          sanitizeForLogging(e.getMessage()));
       return IntrospectionResponse.inactive();
 
     } catch (ParseException e) {
 
       LOG.info("Failed introspection of token, caller={}, malformed token: {}", getCaller(auth),
-          e.getMessage());
+          sanitizeForLogging(e.getMessage()));
       return IntrospectionResponse.inactive();
 
     } catch (RestClientException e) {
 
       LOG.info("Failed introspection of token, caller={}, discovery failed: {}", getCaller(auth),
-          e.getMessage());
+          sanitizeForLogging(e.getMessage()));
       return IntrospectionResponse.inactive();
     }
 
@@ -182,7 +184,7 @@ public class IamIntrospectionService implements IntrospectionService {
 
     if (!c.isActive()) {
       String errorMsg = String.format(SUSPENDED_CLIENT_ERROR, c.getClientId());
-      LOG.error(errorMsg);
+      LOG.error("{}", sanitizeForLogging(errorMsg));
       throw new UnauthorizedClientException(errorMsg);
     }
   }

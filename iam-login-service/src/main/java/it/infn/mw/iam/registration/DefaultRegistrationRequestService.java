@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.registration;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.authn.x509.IamX509PreauthenticationProcessingFilter.X509_CREDENTIAL_SESSION_KEY;
 import static it.infn.mw.iam.core.IamRegistrationRequestStatus.APPROVED;
 import static it.infn.mw.iam.core.IamRegistrationRequestStatus.CONFIRMED;
@@ -164,7 +166,7 @@ public class DefaultRegistrationRequestService
           validationService.validateRegistrationRequest(dto, extAuthnInfo);
 
       if (!result.isOk()) {
-        LOG.info("Request validation failed: {}", result.getErrorMessage());
+        LOG.info("Request validation failed: {}", sanitizeForLogging(result.getErrorMessage()));
         throw new RegistrationRequestValidatorError(result.getErrorMessage());
       }
     }

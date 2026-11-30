@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.io.Serializable;
 import java.text.ParseException;
 import java.util.Set;
@@ -67,7 +69,8 @@ public class RequestObjectProcessor {
       JWT jwt = parseAndValidateJwt(jwtString, request);
       applyClaims(jwt.getJWTClaimsSet(), request);
     } catch (ParseException e) {
-      LOG.error("ParseException while parsing RequestObject:", e);
+      LOG.error("ParseException while parsing request object: {}",
+          sanitizeForLogging(e.getMessage()));
     }
   }
 

@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.saml.util;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -96,7 +98,7 @@ public enum Saml2Attribute {
         attributes.put(Saml2Attribute.from(a.getName()),
             credential.getAttributeAsString(a.getName()));
       } catch (IllegalArgumentException e) {
-        LOG.debug("SAML attribute {} not supported", a.getName());
+        LOG.debug("SAML attribute {} not supported", sanitizeForLogging(a.getName()));
       }
     }
     return attributes;

@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.x509;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static it.infn.mw.iam.authn.x509.DefaultX509AuthenticationCredentialExtractor.Headers.CLIENT_CERT;
 import static it.infn.mw.iam.authn.x509.DefaultX509AuthenticationCredentialExtractor.Headers.ISSUER;
 import static it.infn.mw.iam.authn.x509.DefaultX509AuthenticationCredentialExtractor.Headers.SUBJECT;
@@ -98,10 +100,9 @@ public class DefaultX509AuthenticationCredentialExtractor
     }
 
     final String errorMsg =
-        String.format("Could not parse X.509 certificate verification header: %s : %s",
-            VERIFY.header, verifyHeaderContent);
+        String.format("Could not parse X.509 certificate verification header: %s", VERIFY.header);
 
-    LOG.error(errorMsg);
+    LOG.error("{}: {}", errorMsg, sanitizeForLogging(verifyHeaderContent));
     throw new IllegalArgumentException(errorMsg);
 
   }

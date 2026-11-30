@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oidc;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.io.IOException;
 import java.util.Date;
 
@@ -56,7 +58,8 @@ public class AuthenticationTimeStamper extends SavedRequestAwareAuthenticationSu
       session.removeAttribute(ConnectRequestParameters.PROMPT_REQUESTED);
     }
 
-    LOG.info("Successful Authentication of {} at {}", authentication.getName(), authTimestamp);
+    LOG.info("Successful Authentication of {} at {}",
+        sanitizeForLogging(authentication.getName()), authTimestamp);
 
     super.onAuthenticationSuccess(request, response, authentication);
 
