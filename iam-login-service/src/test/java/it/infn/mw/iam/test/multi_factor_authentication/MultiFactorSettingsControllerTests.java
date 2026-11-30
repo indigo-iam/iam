@@ -96,14 +96,14 @@ class MultiFactorSettingsControllerTests extends MultiFactorTestSupport {
   }
 
   @Test
-  @WithMockUser(username = "group-manager", roles = "GM:6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1")
+  @WithMockUser(username = "group-manager", roles = "GM:" + TOTP_GROUP_UUID)
   void testGetMfaAccountSettingForbiddenForAccountOutsideManagedGroups() throws Exception {
     mvc.perform(get(MULTI_FACTOR_SETTINGS_FOR_ACCOUNT_URL, TEST_UUID))
       .andExpect(status().isForbidden());
   }
 
   @Test
-  @WithMockUser(username = "group-manager", roles = "GM:6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1")
+  @WithMockUser(username = "group-manager", roles = "GM:" + TOTP_GROUP_UUID)
   void testGetMfaAccountSettingWorksForGroupManager() throws Exception {
     mvc.perform(get(MULTI_FACTOR_SETTINGS_FOR_ACCOUNT_URL, TOTP_UUID))
       .andExpect(status().isOk())
