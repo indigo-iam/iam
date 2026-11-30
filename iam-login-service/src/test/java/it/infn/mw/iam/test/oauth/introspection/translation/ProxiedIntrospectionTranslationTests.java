@@ -47,6 +47,10 @@ import it.infn.mw.iam.test.util.TokenGetterUtils;
 @SpringBootTest(classes = {IamLoginService.class}, webEnvironment = WebEnvironment.MOCK)
 class ProxiedIntrospectionTranslationTests extends TokenGetterUtils {
 
+  public static final String EXTERNAL_ISSUER = "https://test-issuer.example.org";
+  public static final String CLIENT_ID = "client";
+  public static final String SCOPES = "openid profile email";
+
   @MockBean
   private OpaqueTokenIntrospector opaqueTokenIntrospector;
 
@@ -56,22 +60,58 @@ class ProxiedIntrospectionTranslationTests extends TokenGetterUtils {
   @Test
   void testProxiedIntrospectionAppliesTranslationRules() throws Exception {
 
-    String externalIssuer = "https://test-issuer.example.org";
-    String clientId = "client";
-    String scopes = "openid profile email";
-
     Map<String, Object> attrs = new HashMap<>();
     attrs.put("active", true);
-    attrs.put("iss", externalIssuer);
-    attrs.put("client_id", clientId);
-    attrs.put("scope", scopes);
+    attrs.put("iss", EXTERNAL_ISSUER);
+    attrs.put("client_id", CLIENT_ID);
+    attrs.put("scope", SCOPES);
     attrs.put("groups", List.of("old-group", "legacy-admin", "developers"));
     attrs.put("roles", List.of("user", "admin", "operator"));
 
     OAuth2AuthenticatedPrincipal principal =
         new DefaultOAuth2AuthenticatedPrincipal(attrs, List.of());
 
-    String token = buildPlainJwt(externalIssuer, "1234", clientId, scopes, clock.instant());
+    String token = buildPlainJwt(EXTERNAL_ISSUER, "1234", CLIENT_ID, SCOPES, clock.instant());
+
+    when(opaqueTokenIntrospector.introspect(token)).thenReturn(principal);
+
+    mvc
+      .perform(post(INTROSPECTION_ENDPOINT)
+        .with(httpBasic(PROTECTED_RESOURCE_ID, PROTECTED_RESOURCE_SECRET))
+        .contentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+        .param("token", token)
+        .param("token_type_hint", TokenTypeHint.ACCESS_TOKEN.name()))
+
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.active", equalTo(true)))
+      .andExpect(jsonPath("$.iss", equalTo(EXTERNAL_ISSUER)))
+      .andExpect(jsonPath("$.client_id", equalTo(CLIENT_ID)))
+      .andExpect(jsonPath("$.scope", equalTo(SCOPES)))
+
+      // MAP_VALUES
+      .andExpect(jsonPath("$.groups", contains("new-group", "admin", "super-admin", "developers")))
+
+      // FILTER_VALUES
+      .andExpect(jsonPath("$.roles", contains("user", "admin")));
+  }
+
+  @Test
+  void testProxiedIntrospectionWithoutApplicableRules() throws Exception {
+
+    String externalIssuer = "https://another-issuer.example.com";
+
+    Map<String, Object> attrs = new HashMap<>();
+    attrs.put("active", true);
+    attrs.put("iss", externalIssuer);
+    attrs.put("client_id", CLIENT_ID);
+    attrs.put("scope", SCOPES);
+    attrs.put("groups", List.of("old-group", "legacy-admin", "developers"));
+    attrs.put("roles", List.of("user", "admin", "operator"));
+
+    OAuth2AuthenticatedPrincipal principal =
+        new DefaultOAuth2AuthenticatedPrincipal(attrs, List.of());
+
+    String token = buildPlainJwt(externalIssuer, "1234", CLIENT_ID, SCOPES, clock.instant());
 
     when(opaqueTokenIntrospector.introspect(token)).thenReturn(principal);
 
@@ -85,13 +125,38 @@ class ProxiedIntrospectionTranslationTests extends TokenGetterUtils {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.active", equalTo(true)))
       .andExpect(jsonPath("$.iss", equalTo(externalIssuer)))
-      .andExpect(jsonPath("$.client_id", equalTo(clientId)))
-      .andExpect(jsonPath("$.scope", equalTo(scopes)))
+      .andExpect(jsonPath("$.groups", contains("old-group", "legacy-admin", "developers")))
+      .andExpect(jsonPath("$.roles", contains("user", "admin", "operator")));
+  }
 
-      // MAP_VALUES
-      .andExpect(jsonPath("$.groups", contains("new-group", "admin", "super-admin", "developers")))
+  @Test
+  void testProxiedIntrospectionRemovesClaimWhenFilterResultIsEmpty() throws Exception {
 
-      // FILTER_VALUES
-      .andExpect(jsonPath("$.roles", contains("user", "admin")));
+    Map<String, Object> attrs = new HashMap<>();
+    attrs.put("active", true);
+    attrs.put("iss", EXTERNAL_ISSUER);
+    attrs.put("client_id", CLIENT_ID);
+    attrs.put("scope", SCOPES);
+    attrs.put("groups", List.of("old-group", "developers"));
+    attrs.put("roles", List.of("operator", "developer"));
+
+    OAuth2AuthenticatedPrincipal principal =
+        new DefaultOAuth2AuthenticatedPrincipal(attrs, List.of());
+
+    String token = buildPlainJwt(EXTERNAL_ISSUER, "1234", CLIENT_ID, SCOPES, clock.instant());
+
+    when(opaqueTokenIntrospector.introspect(token)).thenReturn(principal);
+
+    mvc
+      .perform(post(INTROSPECTION_ENDPOINT)
+        .with(httpBasic(PROTECTED_RESOURCE_ID, PROTECTED_RESOURCE_SECRET))
+        .contentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+        .param("token", token)
+        .param("token_type_hint", TokenTypeHint.ACCESS_TOKEN.name()))
+
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.active", equalTo(true)))
+      .andExpect(jsonPath("$.groups", contains("new-group", "developers")))
+      .andExpect(jsonPath("$.roles").doesNotExist());
   }
 }
