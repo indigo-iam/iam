@@ -41,8 +41,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.samstevens.totp.exceptions.QrGenerationException;
-import dev.samstevens.totp.qr.QrGenerator;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamQrGenerationException;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpQrGenerator;
 import it.infn.mw.iam.IamLoginService;
 import it.infn.mw.iam.api.account.multi_factor_authentication.IamTotpMfaService;
 import it.infn.mw.iam.config.mfa.IamTotpMfaProperties;
@@ -73,7 +73,7 @@ class AuthenticationAppSettingsTotpTests extends MultiFactorTestSupport {
   private IamTotpMfaProperties iamTotpMfaProperties;
 
   @MockBean
-  private QrGenerator qrGenerator;
+  private IamTotpQrGenerator qrGenerator;
 
   Clock clock;
   IamAccount mfaAccount;
@@ -100,7 +100,7 @@ class AuthenticationAppSettingsTotpTests extends MultiFactorTestSupport {
 
     Mockito.when(totpMfaService.generateQRCodeFromSecret(TOTP_MFA_SECRET, TOTP_USERNAME))
       .thenThrow(
-          new QrGenerationException("Simulated QR generation failure", new RuntimeException()));
+          new IamQrGenerationException("Simulated QR generation failure", new RuntimeException()));
 
     mvc.perform(put(ADD_SECRET_URL).with(csrf().asHeader()))
       .andExpect(status().isBadRequest())

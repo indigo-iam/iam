@@ -15,7 +15,7 @@
  */
 package it.infn.mw.iam.api.account.multi_factor_authentication;
 
-import dev.samstevens.totp.exceptions.QrGenerationException;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamQrGenerationException;
 import it.infn.mw.iam.persistence.model.IamAccount;
 import it.infn.mw.iam.persistence.model.IamTotpMfa;
 
@@ -66,9 +66,9 @@ public interface IamTotpMfaService {
    * @param secret the TOTP secret
    * @param username the logged-in user (attaches a username to the secret in the authenticator app)
    * @return the data URI to be used with an <img> tag
-   * @throws QrGenerationException
+   * @throws IamQrGenerationException
    */
-  String generateQRCodeFromSecret(String secret, String username) throws QrGenerationException;
+  String generateQRCodeFromSecret(String secret, String username) throws IamQrGenerationException;
 
   
   /**

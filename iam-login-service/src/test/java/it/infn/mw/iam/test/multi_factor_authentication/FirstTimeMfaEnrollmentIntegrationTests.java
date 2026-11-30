@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,11 +47,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
-import dev.samstevens.totp.code.CodeGenerator;
-import dev.samstevens.totp.code.DefaultCodeGenerator;
-import dev.samstevens.totp.time.SystemTimeProvider;
-import dev.samstevens.totp.time.TimeProvider;
 import it.infn.mw.iam.IamLoginService;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpCodeVerifier;
 import it.infn.mw.iam.test.core.CoreControllerTestSupport;
 import it.infn.mw.iam.test.util.TokenGetterUtils;
 
@@ -67,10 +65,7 @@ class FirstTimeMfaEnrollmentIntegrationTests extends TokenGetterUtils {
   public static final String SCOPE = "openid profile";
 
   private String generateCurrentTotp(String secret) throws Exception {
-    CodeGenerator codeGenerator = new DefaultCodeGenerator();
-    TimeProvider timeProvider = new SystemTimeProvider();
-    long counter = Math.floorDiv(timeProvider.getTime(), 30);
-    return codeGenerator.generate(secret, counter);
+    return IamTotpCodeVerifier.generateCode(secret, Math.floorDiv(Instant.now().getEpochSecond(), 30));
   }
 
   @Test
