@@ -19,6 +19,7 @@ package it.infn.mw.iam.test.multi_factor_authentication;
 import static it.infn.mw.iam.api.account.multi_factor_authentication.MultiFactorSettingsController.MULTI_FACTOR_SETTINGS_FOR_ACCOUNT_URL;
 import static it.infn.mw.iam.api.account.multi_factor_authentication.MultiFactorSettingsController.MULTI_FACTOR_SETTINGS_URL;
 import static org.hamcrest.Matchers.equalTo;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,7 +29,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,13 +71,15 @@ class MultiFactorSettingsControllerTests extends MultiFactorTestSupport {
 
     clock = Clock.systemUTC();
 
+    testAccount = getTestAccount(clock.instant());
+    when(accountRepository.findByUuid(TEST_UUID)).thenReturn(Optional.of(testAccount));
+
     mfaAccount = getTotpMfaAccount(clock.instant());
     totp = getTotpMfaFor(mfaAccount, clock.instant());
-    Mockito.when(accountRepository.findByUuid(mfaAccount.getUuid()))
+    when(accountRepository.findByUuid(mfaAccount.getUuid())).thenReturn(Optional.of(mfaAccount));
+    when(accountRepository.findByUsername(mfaAccount.getUsername()))
       .thenReturn(Optional.of(mfaAccount));
-    Mockito.when(accountRepository.findByUsername(mfaAccount.getUsername()))
-      .thenReturn(Optional.of(mfaAccount));
-    Mockito.when(totpMfaRepository.findByAccount(mfaAccount)).thenReturn(Optional.of(totp));
+    when(totpMfaRepository.findByAccount(mfaAccount)).thenReturn(Optional.of(totp));
   }
 
   @Test
@@ -99,6 +101,13 @@ class MultiFactorSettingsControllerTests extends MultiFactorTestSupport {
   @WithMockUser(username = "group-manager", roles = "GM:" + TOTP_GROUP_UUID)
   void testGetMfaAccountSettingForbiddenForAccountOutsideManagedGroups() throws Exception {
     mvc.perform(get(MULTI_FACTOR_SETTINGS_FOR_ACCOUNT_URL, TEST_UUID))
+      .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(username = "group-manager", roles = "GM:" + WRONG_GROUP_UUID)
+  void testGetMfaAccountSettingForbiddenForGroupManagerOfDifferentGroup() throws Exception {
+    mvc.perform(get(MULTI_FACTOR_SETTINGS_FOR_ACCOUNT_URL, TOTP_UUID))
       .andExpect(status().isForbidden());
   }
 

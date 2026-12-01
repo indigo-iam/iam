@@ -37,6 +37,7 @@ public class MultiFactorTestSupport extends IamTotpMfaCommons {
   public static final String TOTP_GIVEN_NAME = "Test";
   public static final String TOTP_FAMILY_NAME = "Mfa";
   public static final String TOTP_GROUP_UUID = "6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1";
+  public static final String WRONG_GROUP_UUID = "00000000-0000-0000-0000-000000000000";
 
   protected IamAccount getTestAccount(Instant instant) {
     IamAccount a = IamAccount.newAccount();
