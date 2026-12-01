@@ -127,8 +127,8 @@ public class IamIntrospectionService implements IntrospectionService {
             response = convertIntrospectionResponse(introspectionResult);
 
             if (response.isActive()) {
-              response =
-                  translationService.translate(response, issuer, authenticatedClient.getClientId());
+              response = translationService.translate(response, issuer,
+                  authenticatedClient.getClientId(), info.jti);
             }
           }
           break;

@@ -66,8 +66,8 @@ class ProxiedIntrospectionTests extends TokenGetterUtils {
 
   @BeforeEach
   void setUp() {
-    when(translationService.translate(any(IntrospectionResponse.class), anyString(), anyString()))
-      .thenAnswer(invocation -> invocation.getArgument(0));
+    when(translationService.translate(any(IntrospectionResponse.class), anyString(), anyString(),
+        any())).thenAnswer(invocation -> invocation.getArgument(0));
   }
 
   @Test
@@ -103,8 +103,10 @@ class ProxiedIntrospectionTests extends TokenGetterUtils {
       .andExpect(jsonPath("$.client_id", equalTo(clientId)))
       .andExpect(jsonPath("$.scope", equalTo(scopes)));
 
+    // The jti of the introspected token must be passed to the translation layer so that the
+    // audit record can be correlated with the same introspection request.
     verify(translationService).translate(any(IntrospectionResponse.class), eq(externalIssuer),
-        eq(PROTECTED_RESOURCE_ID));
+        eq(PROTECTED_RESOURCE_ID), eq("jti-external-123"));
   }
 
   @Test
@@ -152,7 +154,7 @@ class ProxiedIntrospectionTests extends TokenGetterUtils {
       .andExpect(jsonPath("$.active", equalTo(false)));
 
     verify(translationService, never()).translate(any(IntrospectionResponse.class), anyString(),
-        anyString());
+        anyString(), any());
   }
 
   @Test
@@ -176,7 +178,7 @@ class ProxiedIntrospectionTests extends TokenGetterUtils {
     when(opaqueTokenIntrospector.introspect(token)).thenReturn(principal);
 
     when(translationService.translate(any(IntrospectionResponse.class), eq(externalIssuer),
-        eq(PROTECTED_RESOURCE_ID))).thenReturn(IntrospectionResponse.inactive());
+        eq(PROTECTED_RESOURCE_ID), any())).thenReturn(IntrospectionResponse.inactive());
 
     mvc
       .perform(post(INTROSPECTION_ENDPOINT)
@@ -188,6 +190,6 @@ class ProxiedIntrospectionTests extends TokenGetterUtils {
       .andExpect(jsonPath("$.active", equalTo(false)));
 
     verify(translationService).translate(any(IntrospectionResponse.class), eq(externalIssuer),
-        eq(PROTECTED_RESOURCE_ID));
+        eq(PROTECTED_RESOURCE_ID), eq("jti-external-123"));
   }
 }
