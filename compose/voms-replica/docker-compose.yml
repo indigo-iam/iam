@@ -226,6 +226,7 @@ services:
       wan:
         aliases:
           - voms-primary.test.example
+          - voms.test.example
 
   ngx-replica:
     container_name: ngx-replica
