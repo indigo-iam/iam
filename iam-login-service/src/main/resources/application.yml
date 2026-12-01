@@ -170,9 +170,7 @@ iam:
 
   user-profile:
     editable-fields:
-    - email
     - name
-    - picture
     - surname
 
   aarc-profile:
