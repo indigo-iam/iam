@@ -95,7 +95,7 @@
             "new": "New Client",
             "other": "Other",
             "pairwise": "Pairwise",
-            "password": "password",
+            "password": "password (deprecated)",
             "policy": "Policy Statement",
             "policy-help": "URL for the Policy Statement of this client, will be displayed to the user",
             "post-logout": "Post-Logout Redirect",
