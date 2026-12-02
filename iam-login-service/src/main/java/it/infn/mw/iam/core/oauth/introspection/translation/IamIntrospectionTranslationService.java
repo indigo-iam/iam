@@ -69,7 +69,8 @@ public class IamIntrospectionTranslationService {
 
     if (rules.isEmpty()) {
       publishAudit(issuer, resourceServerId, jti, IntrospectionTranslationEvent.OUTCOME_NO_RULES,
-          null, response, response, IntrospectionTranslationEvent.toAppliedRules(rules));
+          null, new IntrospectionTranslationEvent.TranslationResult(response, response,
+              IntrospectionTranslationEvent.toAppliedRules(rules)));
       return response;
     }
 
@@ -84,7 +85,8 @@ public class IamIntrospectionTranslationService {
       IntrospectionResponse translated = IntrospectionResponse.from(true, claims);
 
       publishAudit(issuer, resourceServerId, jti, IntrospectionTranslationEvent.OUTCOME_TRANSLATED,
-          null, response, translated, IntrospectionTranslationEvent.toAppliedRules(rules));
+          null, new IntrospectionTranslationEvent.TranslationResult(response, translated,
+              IntrospectionTranslationEvent.toAppliedRules(rules)));
 
       return translated;
 
@@ -101,17 +103,17 @@ public class IamIntrospectionTranslationService {
         resourceServerId, error);
 
     publishAudit(issuer, resourceServerId, jti, IntrospectionTranslationEvent.OUTCOME_FAILED,
-        error.getMessage(), originalResponse, null, rulesApplied);
+        error.getMessage(),
+        new IntrospectionTranslationEvent.TranslationResult(originalResponse, null, rulesApplied));
 
     return IntrospectionResponse.inactive();
   }
 
   private void publishAudit(String issuer, String resourceServerId, String jti, String outcome,
-      String error, IntrospectionResponse originalResponse, IntrospectionResponse finalResponse,
-      List<AppliedRule> rulesApplied) {
+      String error, IntrospectionTranslationEvent.TranslationResult result) {
 
     IntrospectionTranslationEvent event = new IntrospectionTranslationEvent(this, issuer,
-        resourceServerId, jti, outcome, error, originalResponse, finalResponse, rulesApplied);
+        resourceServerId, jti, outcome, error, result);
 
     try {
       eventPublisher.publishEvent(event);

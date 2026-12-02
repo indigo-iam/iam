@@ -15,6 +15,7 @@
  */
 package it.infn.mw.iam.audit.events.tokens;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -51,8 +52,7 @@ public class IntrospectionTranslationEvent extends IamAuditApplicationEvent {
   private final List<AppliedRule> rulesApplied;
 
   public IntrospectionTranslationEvent(Object source, String issuer, String resourceServerId,
-      String jti, String outcome, String error, IntrospectionResponse originalResponse,
-      IntrospectionResponse finalResponse, List<AppliedRule> rulesApplied) {
+      String jti, String outcome, String error, TranslationResult result) {
 
     super(IamEventCategory.TOKEN, source, "Proxied token introspection translation: " + outcome);
 
@@ -61,9 +61,10 @@ public class IntrospectionTranslationEvent extends IamAuditApplicationEvent {
     this.jti = jti;
     this.outcome = outcome;
     this.error = error;
-    this.originalResponse = originalResponse;
-    this.finalResponse = finalResponse;
-    this.rulesApplied = (rulesApplied == null) ? List.of() : List.copyOf(rulesApplied);
+    this.originalResponse = result.originalResponse();
+    this.finalResponse = result.finalResponse();
+    this.rulesApplied =
+        (result.rulesApplied() == null) ? List.of() : List.copyOf(result.rulesApplied());
   }
 
   public String getIssuer() {
@@ -98,15 +99,16 @@ public class IntrospectionTranslationEvent extends IamAuditApplicationEvent {
     return rulesApplied;
   }
 
-  /**
-   * Identifies a translation rule applied (or attempted) during a translation operation: its id,
-   * operation, execution order (rules are executed from lowest to highest {@code executionOrder};
-   * ties are broken by rule id) and the version of the rule configuration, i.e. the
-   * {@code updatedAt} timestamp of the rule configuration.
-   */
+  @JsonPropertyOrder({"originalResponse", "finalResponse", "rulesApplied"})
+  public record TranslationResult(IntrospectionResponse originalResponse,
+      IntrospectionResponse finalResponse, List<AppliedRule> rulesApplied) {
+  }
+
   @JsonPropertyOrder({"ruleId", "operation", "executionOrder", "ruleConfigVersion"})
   public record AppliedRule(Long ruleId, String operation, Integer executionOrder,
-      String ruleConfigVersion) {
+      String ruleConfigVersion) implements Serializable {
+
+    private static final long serialVersionUID = 1L;
   }
 
   /**

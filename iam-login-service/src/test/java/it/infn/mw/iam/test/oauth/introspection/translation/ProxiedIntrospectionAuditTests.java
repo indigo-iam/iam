@@ -15,8 +15,6 @@
  */
 package it.infn.mw.iam.test.oauth.introspection.translation;
 
-import static it.infn.mw.iam.persistence.model.TranslationOperation.FILTER_VALUES;
-import static it.infn.mw.iam.persistence.model.TranslationOperation.MAP_VALUES;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -107,11 +105,8 @@ class ProxiedIntrospectionAuditTests extends TokenGetterUtils {
     assertEquals(EXTERNAL_ISSUER, event.getIssuer());
     assertEquals(PROTECTED_RESOURCE_ID, event.getResourceServerId());
     assertNull(event.getError());
-
-    // Correlation with the same request: the jti of the introspected token
     assertEquals(EXTERNAL_JTI, event.getJti());
 
-    // Original upstream introspection response (before translation)
     assertNotNull(event.getOriginalResponse());
     assertEquals(EXTERNAL_ISSUER, event.getOriginalResponse().getAdditionalFields().get("iss"));
     assertEquals(List.of("old-group", "legacy-admin", "developers"),
@@ -119,25 +114,43 @@ class ProxiedIntrospectionAuditTests extends TokenGetterUtils {
     assertEquals(List.of("user", "admin", "operator"),
         event.getOriginalResponse().getAdditionalFields().get("roles"));
 
-    // Final introspection response returned to the requesting Resource Server (after translation)
     assertNotNull(event.getFinalResponse());
     assertTrue(event.getFinalResponse().isActive());
     assertEquals(List.of("new-group", "admin", "super-admin", "developers"),
         event.getFinalResponse().getAdditionalFields().get("groups"));
     assertEquals(List.of("user", "admin"),
         event.getFinalResponse().getAdditionalFields().get("roles"));
+  }
+
+  @Test
+  void translationAuditRecordIdentifiesAppliedRulesInExecutionOrderWithConfigVersion()
+      throws Exception {
+
+    String token = upstreamActiveToken(EXTERNAL_ISSUER,
+        List.of("old-group", "legacy-admin", "developers"), List.of("user", "admin", "operator"));
+
+    mvc
+      .perform(post(INTROSPECTION_ENDPOINT)
+        .with(httpBasic(PROTECTED_RESOURCE_ID, PROTECTED_RESOURCE_SECRET))
+        .contentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+        .param("token", token)
+        .param("token_type_hint", TokenTypeHint.ACCESS_TOKEN.name()))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.active", equalTo(true)));
+
+    IntrospectionTranslationEvent event = auditHolder.events.get(0);
 
     assertEquals(2, event.getRulesApplied().size());
 
     IntrospectionTranslationEvent.AppliedRule mapRule = event.getRulesApplied().get(0);
     assertNotNull(mapRule.ruleId());
-    assertEquals(MAP_VALUES.toString(), mapRule.operation());
+    assertEquals("MAP_VALUES", mapRule.operation());
     assertEquals(10, mapRule.executionOrder());
     assertNotNull(mapRule.ruleConfigVersion());
 
     IntrospectionTranslationEvent.AppliedRule filterRule = event.getRulesApplied().get(1);
     assertNotNull(filterRule.ruleId());
-    assertEquals(FILTER_VALUES.toString(), filterRule.operation());
+    assertEquals("FILTER_VALUES", filterRule.operation());
     assertEquals(20, filterRule.executionOrder());
     assertNotNull(filterRule.ruleConfigVersion());
 
@@ -209,7 +222,7 @@ class ProxiedIntrospectionAuditTests extends TokenGetterUtils {
     @Bean
     ApplicationListener<IntrospectionTranslationEvent> translationAuditEventCaptor(
         ListHolder holder) {
-      return event -> holder.events.add(event);
+      return holder.events::add;
     }
 
     @Bean
