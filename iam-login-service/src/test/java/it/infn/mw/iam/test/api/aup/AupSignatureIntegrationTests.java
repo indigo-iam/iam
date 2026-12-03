@@ -462,4 +462,29 @@ class AupSignatureIntegrationTests extends AupTestSupport {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl(dashboardBasePath));
   }
+
+  @Test
+  @WithMockUser(username = "gm", roles = {"GM:" + ANALYSIS_GROUP_UUID})
+  void groupManagerCanGetAupSignatureOfUserInManagedGroup() throws Exception {
+
+    IamAccount account = accountRepo.findByUsername("test").orElseThrow();
+    aupSignatureRepo.createSignatureForAccount(aup, account, clock.now());
+
+    mvc.perform(get("/iam/aup/signature/{accountId}", account.getUuid()))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.aup").exists())
+      .andExpect(jsonPath("$.account.uuid", equalTo(account.getUuid())))
+      .andExpect(jsonPath("$.signatureTime").exists());
+  }
+
+  @Test
+  @WithMockUser(username = "gm", roles = {"GM:" + TEST_001_GROUP_UUID})
+  void groupManagerCannotGetAupSignatureOfUserInUnmanagedGroup() throws Exception {
+
+    IamAccount account = accountRepo.findByUsername("test").orElseThrow();
+    aupSignatureRepo.createSignatureForAccount(aup, account, clock.now());
+
+    mvc.perform(get("/iam/aup/signature/{accountId}", account.getUuid()))
+      .andExpect(status().isForbidden());
+  }
 }
