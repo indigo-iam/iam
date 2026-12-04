@@ -37,7 +37,7 @@ public class AccessTokenIssuedEvent extends SignedTokenEvent {
       try {
         this.refreshTokenJti = token.getRefreshToken().getJwt().getJWTClaimsSet().getJWTID();
       } catch (ParseException e) {
-        LOG.warn(e.getMessage(), e);
+        LOG.warn("Unable to parse refresh token claims for audit event");
         this.refreshTokenJti = null;
       }
     }

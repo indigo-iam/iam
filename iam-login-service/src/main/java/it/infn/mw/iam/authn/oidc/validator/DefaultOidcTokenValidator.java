@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.oidc.validator;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -50,11 +52,11 @@ public class DefaultOidcTokenValidator implements AuthenticationValidator<OIDCAu
     Optional<ValidatorCheck<JWT>> checks = resolver.resolveChecks(token.getIssuer());
 
     if (!checks.isPresent()) {
-      LOG.debug("No checks defined for issuer: {}", token.getIssuer());
+      LOG.debug("No checks defined for issuer: {}", sanitizeForLogging(token.getIssuer()));
     } else {
       ValidatorResult result = checks.get().validate(token.getIdToken());
-      LOG.debug("{} validation result: {} {}", token.getIdToken(), result.getStatus(),
-          result.getMessage());
+      LOG.debug("OIDC token validation result: {} {}", result.getStatus(),
+          sanitizeForLogging(result.getMessage()));
       if (!result.isSuccess()) {
         throw new ValidatorError(result.getMessage());
       }

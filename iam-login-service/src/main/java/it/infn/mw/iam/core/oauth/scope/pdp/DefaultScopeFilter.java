@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.scope.pdp;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Optional;
@@ -37,6 +39,7 @@ import it.infn.mw.iam.persistence.model.AuthenticationHolderEntity;
 import it.infn.mw.iam.persistence.model.ClientAuthMethod;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 import it.infn.mw.iam.persistence.model.IamAccount;
+import it.infn.mw.iam.util.LogUtils;
 
 @Component
 @SuppressWarnings("deprecation")
@@ -79,7 +82,7 @@ public class DefaultScopeFilter implements ScopeFilter {
   @Override
   public Set<String> filterScopes(Set<String> requestedScopes, IamAccount account,
       String clientId) {
-    rejectAdminScopesForPublicClients(requestedScopes, clientId); 
+    rejectAdminScopesForPublicClients(requestedScopes, clientId);
     Set<String> filteredScopes = new HashSet<>();
     filteredScopes.addAll(requestedScopes);
 
@@ -101,7 +104,9 @@ public class DefaultScopeFilter implements ScopeFilter {
       if (!cleanedRequestedScopes.equals(filteredScopes)) {
         Set<String> removedScopes = new HashSet<>(cleanedRequestedScopes);
         removedScopes.removeAll(filteredScopes);
-        LOG.info("Scope policy removed scopes {} for client {}", removedScopes, clientId);
+        LOG.info("Scope policy removed scopes {} for client {}",
+            removedScopes.stream().map(LogUtils::sanitizeForLogging).collect(Collectors.toSet()),
+            sanitizeForLogging(clientId));
 
         if (config.getScopeAuthz().isEarlyFail()) {
           throw new InvalidRequestException("Scopes not allowed by the scope policy");

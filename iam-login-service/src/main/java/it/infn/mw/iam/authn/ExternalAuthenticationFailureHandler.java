@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -66,7 +68,7 @@ public class ExternalAuthenticationFailureHandler extends ExternalAuthentication
       errorMessage = exception.getCause().getMessage();
     }
 
-    LOG.info("External authentication failure: {}", errorMessage, exception);
+    LOG.info("External authentication failure: {}", sanitizeForLogging(errorMessage));
 
     saveAuthenticationErrorInSession(request, exception);
 

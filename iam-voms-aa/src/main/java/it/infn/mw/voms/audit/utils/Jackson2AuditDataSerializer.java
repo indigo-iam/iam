@@ -15,6 +15,8 @@
  */
 package it.infn.mw.voms.audit.utils;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -43,8 +45,8 @@ public class Jackson2AuditDataSerializer implements AuditDataSerializer {
     try {
       json = mapper.writeValueAsString(event);
     } catch (JsonProcessingException e) {
-      LOG.error(e.getMessage(), e);
-      json = "Data parsing error: " + e.getMessage();
+      LOG.error("VOMS audit serialization failed: {}", sanitizeForLogging(e.getMessage()));
+      json = "Data parsing error: " + sanitizeForLogging(e.getMessage());
     }
     return json;
   }
