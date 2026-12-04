@@ -27,5 +27,6 @@ public enum IamEventCategory {
   MEMBERSHIP,
   CLIENT,
   TOKEN,
-  SCOPE
+  SCOPE,
+  TRANSLATION_RULE
 }
