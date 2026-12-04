@@ -16,6 +16,7 @@
   <description>INDIGO IAM common classes</description>
 
   <properties>
+    <sonar.coverage.jacoco.xmlReportPaths>${iam.shared.coverage.reports}</sonar.coverage.jacoco.xmlReportPaths>
    <spring-boot.build-image.skip>true</spring-boot.build-image.skip>
   </properties>
 
