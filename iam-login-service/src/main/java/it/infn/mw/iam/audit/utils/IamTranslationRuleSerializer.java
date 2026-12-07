@@ -20,7 +20,11 @@ import static java.util.Objects.isNull;
 import java.io.IOException;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
 
 import it.infn.mw.iam.persistence.model.TranslationRuleEntity;
@@ -42,7 +46,16 @@ public class IamTranslationRuleSerializer extends JsonSerializer<TranslationRule
     gen.writeStringField("issuer", value.getIssuer());
     gen.writeStringField("resource_server_id", value.getResourceServerId());
     gen.writeStringField("operation", value.getOperation().name());
-    gen.writeStringField("rule_config", value.getRuleConfig());
+    gen.writeFieldName("rule_config");
+
+    try {
+      ObjectMapper objectMapper = new ObjectMapper();
+      JsonNode ruleConfig = objectMapper.readTree(value.getRuleConfig());
+      gen.writeTree(ruleConfig);
+    } catch (JsonProcessingException e) {
+      throw JsonMappingException.from(gen, "Unable to serialize translation rule configuration", e);
+    }
+
     gen.writeNumberField("execution_order", value.getExecutionOrder());
 
     if (!isNull(value.getCreatedAt())) {
