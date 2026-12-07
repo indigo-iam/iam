@@ -158,7 +158,7 @@ public class OIDCAuthenticationFilter extends AbstractAuthenticationProcessingFi
     String authRequest = authRequestBuilder.buildAuthRequestUrl(serverConfig, clientConfig,
         redirectUri, nonce, state, options, issResp.loginHint());
 
-    LOG.debug("Auth Request: {}", authRequest);
+    LOG.debug("Sending OIDC authorization request");
 
     response.sendRedirect(authRequest);
   }
@@ -184,7 +184,7 @@ public class OIDCAuthenticationFilter extends AbstractAuthenticationProcessingFi
           metadata.tokenEndpoint()), e);
     }
 
-    LOG.debug("Token Endpoint returned string: {}", tokenResponseString);
+    LOG.debug("OIDC token endpoint response received");
 
     JsonObject tokenResponse = JwtUtils.jsonStringSanityChecks(tokenResponseString);
 
@@ -194,8 +194,7 @@ public class OIDCAuthenticationFilter extends AbstractAuthenticationProcessingFi
     if (tokenResponse.has("access_token")) {
       accessTokenValue = tokenResponse.get("access_token").getAsString();
     } else {
-      throw new AuthenticationServiceException(String.format(
-          "Token Endpoint did not return an access_token. Response: %s", tokenResponseString));
+      throw new AuthenticationServiceException("Token Endpoint did not return an access_token");
     }
 
     if (tokenResponse.has(ID_TOKEN_VARIABLE)) {

@@ -145,10 +145,10 @@ public class TokenUtils {
     Objects.requireNonNull(token.jwt());
     Objects.requireNonNull(token.jwt().getPayload());
     if (!jwtSigningService.validateSignature(token.jwt())) {
-      LOG.warn("Invalid signature for token {}", token.jwt().getPayload().toJSONObject());
+      LOG.warn("Invalid token signature");
       throw invalidToken("Invalid token signature");
     }
-    LOG.debug("Valid signature for token {}", token.jwt().getPayload().toJSONObject());
+    LOG.debug("Valid token signature");
   }
 
   private void validateExpiration(Date exp) {

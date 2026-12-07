@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.util;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static java.util.Collections.emptyMap;
 
 import java.net.URI;
@@ -63,7 +65,7 @@ public class JwtUtils {
     try {
       claims = jwt.getJWTClaimsSet();
     } catch (ParseException e) {
-      LOG.warn("Error parsing jwt claims: {}", e.getMessage(), e);
+      LOG.warn("Error parsing jwt claims: {}", sanitizeForLogging(e.getMessage()));
       return emptyMap();
     }
 
@@ -80,7 +82,7 @@ public class JwtUtils {
         claimsMap.put(claimName, ((URL) claimValue).toString());
       } else {
         LOG.warn("Unsupported claim type '{}' for claim '{}'... skipping it",
-            claimValue.getClass().getName(), claimName);
+            claimValue.getClass().getName(), sanitizeForLogging(claimName));
       }
     }
     return claimsMap;
