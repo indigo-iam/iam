@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.16.0 (2026-11-23)
+## 1.16.0 (2026-12-10)
 
 ### What's Added
 
@@ -51,9 +51,13 @@
 * Add Java 21 to the build matrix; Docker images continue to use Java 17
 * Update test dependencies and memory settings, extend regression coverage and exclude JavaScript assets from Java coverage reports
 * Prevent client_id changes on update 
+* Restrict self-service email and profile picture edits by default for non-admins users
+* Consider also the participation start date on CERN HR membership validation
+* Restrict ROLE_GM access to several API endpoints
 
 ### Notes
 
+* Password grant has been officially deprecated. Future releases will remove it, following latest OAuth2.1 RFC.
 * Clients using the implicit flow must migrate to the authorization code flow. Existing implicit grant and response type settings are removed by the database migration.
 * JWT client assertions must use the IAM issuer identifier as the only `aud` value. Assertions using the token endpoint URL or multiple audiences are rejected.
 * Browser integrations must supply a valid CSRF token for protected state-changing requests.
