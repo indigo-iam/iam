@@ -41,6 +41,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.infn.mw.iam.api.account.AccountUtils;
 import it.infn.mw.iam.api.scim.converter.OidcIdConverter;
 import it.infn.mw.iam.api.scim.converter.SamlIdConverter;
 import it.infn.mw.iam.api.scim.converter.SshKeyConverter;
@@ -71,6 +72,11 @@ import it.infn.mw.iam.registration.validation.UsernameValidator;
 @Transactional
 public class ScimMeController implements ApplicationEventPublisherAware {
 
+  private static final Set<UpdaterType> ADMIN_PROFILE_UPDATERS =
+      Set.of(UpdaterType.ACCOUNT_REPLACE_EMAIL, UpdaterType.ACCOUNT_REPLACE_PICTURE,
+          UpdaterType.ACCOUNT_REMOVE_PICTURE);
+
+  private final AccountUtils accountUtils;
   private final Clock clock;
   private final IamAccountRepository iamAccountRepository;
   private final UserConverter userConverter;
@@ -85,8 +91,9 @@ public class ScimMeController implements ApplicationEventPublisherAware {
       PasswordEncoder passwordEncoder, OidcIdConverter oidcIdConverter,
       SamlIdConverter samlIdConverter, SshKeyConverter sshKeyConverter,
       X509CertificateConverter x509CertificateConverter, ScimUserProvisioning scimUserProvisioning,
-      UsernameValidator usernameValidator, Set<UpdaterType> enabledUpdaters, CachedRefreshTokenStore refreshTokenStore) {
+      UsernameValidator usernameValidator, Set<UpdaterType> enabledUpdaters, AccountUtils accountUtils, CachedRefreshTokenStore refreshTokenStore) {
 
+    this.accountUtils = accountUtils;
     this.clock = clock;
     this.iamAccountRepository = accountRepository;
     this.userConverter = userConverter;
@@ -129,10 +136,12 @@ public class ScimMeController implements ApplicationEventPublisherAware {
     List<AccountUpdater> updaters = updatersFactory.getUpdatersForPatchOperation(account, op);
     List<AccountUpdater> updatesToPublish = new ArrayList<>();
 
+    boolean isAdmin = accountUtils.isAdmin(account);
     boolean hasChanged = false;
 
     for (AccountUpdater u : updaters) {
-      if (!enabledUpdaters.contains(u.getType())) {
+      if (!enabledUpdaters.contains(u.getType())
+          && !(isAdmin && ADMIN_PROFILE_UPDATERS.contains(u.getType()))) {
         throw new ScimPatchOperationNotSupported(u.getType().getDescription() + " not supported");
       }
       if (u.update()) {

@@ -45,7 +45,8 @@ import it.infn.mw.iam.test.scim.ScimRestUtilsMvc;
 import it.infn.mw.iam.test.util.WithMockOAuthUser;
 
 @SpringBootTest(classes = {IamLoginService.class, CoreControllerTestSupport.class,
-    ClockConfig.class, ScimRestUtilsMvc.class}, webEnvironment = WebEnvironment.MOCK)
+    ClockConfig.class, ScimRestUtilsMvc.class}, webEnvironment = WebEnvironment.MOCK,
+    properties = "iam.user-profile.editable-fields=name,surname,email,picture")
 @AutoConfigureMockMvc
 @Transactional
 class ScimMeEndpointPatchAddTests extends ScimMeEndpointUtils {

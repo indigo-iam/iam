@@ -238,6 +238,23 @@ class CernRegistrationValidationServiceTests {
   @Test
   @WithMockOIDCUser(issuer = "https://auth.cern.ch/auth/realms/cern",
       claims = {"cern_person_id", "988211"})
+  void testFutureParticipationIsRejected() throws Exception {
+    VOPersonDTO person = mockVoPerson().get();
+    person.getParticipations().iterator().next().setStartDate(
+        Date.from(Instant.now().plus(java.time.Duration.ofDays(10))));
+    when(hrDbApi.getHrDbPersonRecord(anyString())).thenReturn(Optional.of(person));
+
+    mvc.perform(post("/registration/create").with(csrf().asHeader())
+      .contentType(MediaType.APPLICATION_JSON)
+      .content(mapper.writeValueAsString(createDto("test_reg"))))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("error", containsString("No valid experiment participation found")));
+    assertThat(repo.findByUsername("test_reg").isPresent(), is(false));
+  }
+
+  @Test
+  @WithMockOIDCUser(issuer = "https://auth.cern.ch/auth/realms/cern",
+      claims = {"cern_person_id", "988211"})
   void testLabelIsAddedToRegistrationRequest() throws Exception {
     when(hrDbApi.getHrDbPersonRecord(anyString())).thenReturn(mockVoPerson());
 

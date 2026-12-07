@@ -26,7 +26,7 @@
                     <label>
                         <input type="checkbox" ng-model="$ctrl.grantTypeMap[gt]" ng-change="$ctrl.toggleGrantType(gt)"
                             ng-disabled="$ctrl.isLimitedGrantType(gt)">
-                        {{ gt }}
+                        {{ gt }} <span ng-if="gt === 'password'">(deprecated)</span>
                     </label>
                 </div>
             </div>

@@ -122,6 +122,7 @@ public interface StructuredScopeTestSupportConstants {
 
   static final String TEST_001_GROUP_UUID = "c617d586-54e6-411d-8e38-649677980001";
   static final String TEST_002_GROUP_UUID = "c617d586-54e6-411d-8e38-649677980002";
+  static final String ANALYSIS_GROUP_UUID = "6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1";
 
   static final String TEST_100_USER = "test_100";
   static final String TEST_100_USER_UUID = "f2ce8cb2-a1db-4884-9ef0-d8842cc02b4a";

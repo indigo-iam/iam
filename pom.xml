@@ -91,13 +91,9 @@
     <code.coverage.project.folder>${basedir}/../</code.coverage.project.folder>
     <code.coverage.overall.data.folder>${basedir}/target/</code.coverage.overall.data.folder>
 
-    <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
-    <sonar.jacoco.reportPath>${project.basedir}/../target/jacoco.exec</sonar.jacoco.reportPath>
+    <iam.shared.coverage.reports>${maven.multiModuleProjectDirectory}/iam-login-service/target/site/jacoco-aggregate/jacoco.xml,${maven.multiModuleProjectDirectory}/iam-voms-aa/target/site/jacoco-aggregate/jacoco.xml</iam.shared.coverage.reports>
     <sonar.language>java</sonar.language>
     <sonar.coverage.exclusions>
-      iam-persistence/**/*,
-      iam-test-client/**/*,
-      iam-common/**
       **/src/main/webapp/**,
       **/*.js,
       **/*.jsx,
