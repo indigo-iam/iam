@@ -33,6 +33,7 @@
   <description>The INDIGO IAM persistence classes</description>
 
   <properties>
+    <sonar.coverage.jacoco.xmlReportPaths>${iam.shared.coverage.reports}</sonar.coverage.jacoco.xmlReportPaths>
     <spring-boot.build-image.skip>true</spring-boot.build-image.skip>
   </properties>
 
