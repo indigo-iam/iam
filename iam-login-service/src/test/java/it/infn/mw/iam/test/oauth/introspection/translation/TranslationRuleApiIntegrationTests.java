@@ -280,4 +280,20 @@ class TranslationRuleApiIntegrationTests {
         .contentType(APPLICATION_JSON))
       .andExpect(status().isBadRequest());
   }
+
+  @Test
+  @WithMockOAuthUser(user = "admin", authorities = {"ROLE_USER", "ROLE_ADMIN"},
+      scopes = "iam:admin.write")
+  void createRuleWithMalformedJsonIsRejected() throws Exception {
+
+    mvc.perform(post(URL).with(csrf().asHeader()).content("""
+        {
+          "resourceServerId": "rs",
+          "operation":
+        }
+        """).contentType(APPLICATION_JSON))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.error")
+        .value("Invalid translation rule: could not parse the rule JSON representation"));
+  }
 }

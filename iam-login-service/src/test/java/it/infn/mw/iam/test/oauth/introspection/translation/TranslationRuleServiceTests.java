@@ -39,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import it.infn.mw.iam.api.translation_rule.DefaultTranslationRuleService;
@@ -103,6 +104,12 @@ class TranslationRuleServiceTests {
     ApplicationEvent event = eventCaptor.getValue();
     assertThat(event, instanceOf(TranslationRuleCreatedEvent.class));
     assertThat(((TranslationRuleCreatedEvent) event).getRule(), equalTo(saved));
+
+    ObjectMapper mapper = new ObjectMapper();
+    JsonNode json = mapper.readTree(mapper.writeValueAsString(event));
+
+    assertTrue(json.get("rule").get("rule_config").isObject());
+    assertEquals("groups", json.get("rule").get("rule_config").get("source").get("claim").asText());
   }
 
   @Test
