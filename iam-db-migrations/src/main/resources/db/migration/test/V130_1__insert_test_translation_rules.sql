@@ -19,9 +19,6 @@ VALUES (
           "old-group": ["new-group"],
           "legacy-admin": ["admin", "super-admin"]
         }
-      },
-      "target": {
-        "claim": "groups"
       }
     }',
     10,

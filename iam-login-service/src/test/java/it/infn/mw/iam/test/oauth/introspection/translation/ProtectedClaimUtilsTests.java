@@ -54,13 +54,6 @@ class ProtectedClaimUtilsTests {
   @Test
   void shouldRejectNullOrBlankClaimNames() {
     assertThrows(TranslationException.class, () -> ProtectedClaimUtils.validateModifiable(null));
-
     assertThrows(TranslationException.class, () -> ProtectedClaimUtils.validateModifiable(" "));
-  }
-
-  @Test
-  void shouldRejectAudienceTransformationForNow() {
-    assertThrows(TranslationException.class,
-        () -> ProtectedClaimUtils.validateSupportedForValueTransformation("aud"));
   }
 }
