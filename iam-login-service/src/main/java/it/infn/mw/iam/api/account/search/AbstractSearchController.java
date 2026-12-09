@@ -40,6 +40,7 @@ public abstract class AbstractSearchController<T, E> {
   public static final Logger log = LoggerFactory.getLogger(AbstractSearchController.class);
 
   public static final int DEFAULT_ITEMS_PER_PAGE = 10;
+  public static final int MAX_ITEMS_PER_PAGE = 1000;
   public static final int DEFAULT_STARTINDEX = 1;
   public static final String DEFAULT_FILTER = "";
 
@@ -57,7 +58,7 @@ public abstract class AbstractSearchController<T, E> {
     ListResponseDTO.Builder<T> response = ListResponseDTO.builder();
 
     int startIndex = requestedStartIndex <= 0 ? 1 : requestedStartIndex;
-    int count = requestedCount < 0 || requestedCount > DEFAULT_ITEMS_PER_PAGE ? DEFAULT_ITEMS_PER_PAGE : requestedCount;
+    int count = sanitizeCount(requestedCount);
     boolean hasFilter = filter != null && !filter.isEmpty();
 
     if (count == 0) {
@@ -95,6 +96,15 @@ public abstract class AbstractSearchController<T, E> {
     }
 
     return filterResponseAttributes(response.build(), attributes);
+  }
+
+  private int sanitizeCount(int requestedCount) {
+
+    if (requestedCount < 0) {
+      return DEFAULT_ITEMS_PER_PAGE;
+    }
+
+    return Math.min(requestedCount, MAX_ITEMS_PER_PAGE);
   }
 
   protected abstract Sort getSort(String sortBy, String sortDirection);
