@@ -174,6 +174,40 @@ class FilterValuesHandlerTests {
         """));
   }
 
+  @Test
+  void shouldFilterAudienceValues() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", List.of("https://rs.example.org/rs1", "https://rs.example.org/rs2"));
+
+    execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": ["https://rs.example.org/rs1"]
+          }
+        }
+        """);
+
+    assertEquals(List.of("https://rs.example.org/rs1"), claims.get("aud"));
+  }
+
+  @Test
+  void shouldFailClosedWhenAudienceFilteringLeavesNoValues() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", List.of("https://rs.example.org/rs1"));
+
+    assertThrows(TranslationException.class, () -> execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": ["https://rs.example.org/rs2"]
+          }
+        }
+        """));
+
+    assertTrue(claims.containsKey("aud"));
+  }
+
   private void execute(Map<String, Object> claims, String config) {
     TranslationRuleEntity rule = new TranslationRuleEntity();
     rule.setId(1L);

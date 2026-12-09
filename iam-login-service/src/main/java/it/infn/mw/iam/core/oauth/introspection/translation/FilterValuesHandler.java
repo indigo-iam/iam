@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import it.infn.mw.iam.core.oauth.introspection.translation.utility.AudienceClaimUtils;
 import it.infn.mw.iam.core.oauth.introspection.translation.utility.ClaimValueUtils;
 import it.infn.mw.iam.core.oauth.introspection.translation.utility.ProtectedClaimUtils;
 import it.infn.mw.iam.persistence.model.TranslationOperation;
@@ -60,6 +61,8 @@ public class FilterValuesHandler implements TranslationOperationHandler {
 
       String claimName = claimNode.asText();
 
+      boolean audienceClaim = AudienceClaimUtils.isAudienceClaim(claimName);
+
       ProtectedClaimUtils.validateSupportedForValueTransformation(claimName);
 
       if (!claims.containsKey(claimName)) {
@@ -92,7 +95,9 @@ public class FilterValuesHandler implements TranslationOperationHandler {
       List<String> filteredValues =
           sourceValues.stream().filter(allowedValues::contains).distinct().toList();
 
-      if (filteredValues.isEmpty()) {
+      if (audienceClaim) {
+        AudienceClaimUtils.validateNarrowedAudience(filteredValues);
+      } else if (filteredValues.isEmpty()) {
         claims.remove(claimName);
         return;
       }

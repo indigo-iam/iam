@@ -44,9 +44,5 @@ public final class ProtectedClaimUtils {
 
   public static void validateSupportedForValueTransformation(String claimName) {
     validateModifiable(claimName);
-
-    if ("aud".equals(claimName)) {
-      throw new TranslationException("Audience claim transformation is not supported yet");
-    }
   }
 }

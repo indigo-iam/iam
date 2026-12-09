@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import it.infn.mw.iam.core.oauth.introspection.translation.utility.AudienceClaimUtils;
 import it.infn.mw.iam.core.oauth.introspection.translation.utility.ClaimValueUtils;
 import it.infn.mw.iam.core.oauth.introspection.translation.utility.ProtectedClaimUtils;
 import it.infn.mw.iam.persistence.model.TranslationOperation;
@@ -55,18 +56,14 @@ public class MapValuesHandler implements TranslationOperationHandler {
     try {
       JsonNode config = objectMapper.readTree(rule.getRuleConfig());
 
-      String sourceClaim = requiredText(config, "source", "claim");
-      String targetClaim = requiredText(config, "target", "claim");
+      String claimName = requiredText(config, "source", "claim");
 
-      ProtectedClaimUtils.validateModifiable(sourceClaim);
-      ProtectedClaimUtils.validateSupportedForValueTransformation(targetClaim);
+      boolean audienceClaim = AudienceClaimUtils.isAudienceClaim(claimName);
 
-      if (!claims.containsKey(sourceClaim)) {
+      ProtectedClaimUtils.validateSupportedForValueTransformation(claimName);
+
+      if (!claims.containsKey(claimName)) {
         return;
-      }
-
-      if (!sourceClaim.equals(targetClaim) && claims.containsKey(targetClaim)) {
-        throw new TranslationException("Target claim already exists: " + targetClaim);
       }
 
       JsonNode mappingNode = config.path("source").path("values");
@@ -77,11 +74,15 @@ public class MapValuesHandler implements TranslationOperationHandler {
 
       Map<String, List<String>> mapping = parseMapping(mappingNode);
 
-      Object originalValue = claims.get(sourceClaim);
-      List<String> sourceValues = ClaimValueUtils.readValues(sourceClaim, originalValue);
+      if (audienceClaim) {
+        AudienceClaimUtils.validateMapping(mapping);
+      }
+
+      Object originalValue = claims.get(claimName);
+      List<String> sourceValues = ClaimValueUtils.readValues(claimName, originalValue);
 
       boolean originallyCollection =
-          originalValue instanceof Collection<?> && !"scope".equals(sourceClaim);
+          originalValue instanceof Collection<?> && !"scope".equals(claimName);
 
       Set<String> translatedValues = new LinkedHashSet<>();
 
@@ -89,16 +90,22 @@ public class MapValuesHandler implements TranslationOperationHandler {
         List<String> replacements = mapping.get(value);
 
         if (replacements == null) {
-          translatedValues.add(value);
+          if (!audienceClaim) {
+            translatedValues.add(value);
+          }
         } else {
           translatedValues.addAll(replacements);
         }
       }
 
-      Object result = ClaimValueUtils.writeValues(targetClaim, new ArrayList<>(translatedValues),
+      if (audienceClaim) {
+        AudienceClaimUtils.validateNarrowedAudience(new ArrayList<>(translatedValues));
+      }
+
+      Object result = ClaimValueUtils.writeValues(claimName, new ArrayList<>(translatedValues),
           originallyCollection);
 
-      claims.put(targetClaim, result);
+      claims.put(claimName, result);
 
     } catch (TranslationException e) {
       throw e;

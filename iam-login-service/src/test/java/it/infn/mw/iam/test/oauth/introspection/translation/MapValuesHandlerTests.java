@@ -54,9 +54,6 @@ class MapValuesHandlerTests {
             "values": {
               "external:alpha": ["local:alpha"]
             }
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """);
@@ -76,9 +73,6 @@ class MapValuesHandlerTests {
             "values": {
               "external:alpha": ["local:alpha"]
             }
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """);
@@ -101,9 +95,6 @@ class MapValuesHandlerTests {
                 "local:read"
               ]
             }
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """);
@@ -123,9 +114,6 @@ class MapValuesHandlerTests {
             "values": {
               "external:alpha": ["local:alpha"]
             }
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """);
@@ -142,9 +130,6 @@ class MapValuesHandlerTests {
           "source": {
             "claim": "entitlements",
             "values": {}
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """);
@@ -164,9 +149,6 @@ class MapValuesHandlerTests {
             "values": {
               "read": ["openid"]
             }
-          },
-          "target": {
-            "claim": "scope"
           }
         }
         """);
@@ -175,7 +157,7 @@ class MapValuesHandlerTests {
   }
 
   @Test
-  void shouldRejectProtectedTargetClaim() {
+  void shouldRejectProtectedClaim() {
     Map<String, Object> claims = new HashMap<>();
     claims.put("active", true);
 
@@ -186,9 +168,6 @@ class MapValuesHandlerTests {
             "values": {
               "true": ["false"]
             }
-          },
-          "target": {
-            "claim": "active"
           }
         }
         """));
@@ -206,33 +185,104 @@ class MapValuesHandlerTests {
             "values": {
               "external:alpha": "local:alpha"
             }
-          },
-          "target": {
-            "claim": "entitlements"
           }
         }
         """));
   }
 
   @Test
-  void shouldRejectExistingDifferentTargetClaim() {
+  void shouldMapAudienceToConfiguredEquivalentIdentifiers() {
     Map<String, Object> claims = new HashMap<>();
-    claims.put("external_entitlements", List.of("external:alpha"));
-    claims.put("local_entitlements", List.of("local:existing"));
+    claims.put("aud", List.of("https://legacy.example.org/rs1", "https://legacy.example.org/rs2"));
+
+    execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": {
+              "https://legacy.example.org/rs1": ["https://rs.example.org/rs1"],
+              "https://legacy.example.org/rs2": []
+            }
+          }
+        }
+        """);
+
+    assertEquals(List.of("https://rs.example.org/rs1"), claims.get("aud"));
+  }
+
+  @Test
+  void shouldDropAudienceValuesWithoutConfiguredEquivalence() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", List.of("https://legacy.example.org/rs1", "https://unknown.example.org/rs"));
+
+    execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": {
+              "https://legacy.example.org/rs1": ["https://rs.example.org/rs1"]
+            }
+          }
+        }
+        """);
+
+    assertEquals(List.of("https://rs.example.org/rs1"), claims.get("aud"));
+  }
+
+  @Test
+  void shouldFailClosedWhenAudienceMappingLeavesNoValues() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", List.of("https://unknown.example.org/rs"));
 
     assertThrows(TranslationException.class, () -> execute(claims, """
         {
           "source": {
-            "claim": "external_entitlements",
+            "claim": "aud",
             "values": {
-              "external:alpha": ["local:alpha"]
+              "https://legacy.example.org/rs1": ["https://rs.example.org/rs1"]
             }
-          },
-          "target": {
-            "claim": "local_entitlements"
           }
         }
         """));
+  }
+
+  @Test
+  void shouldRejectAudienceMappingThatWouldAddAnIdentifier() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", List.of("https://legacy.example.org/rs1"));
+
+    assertThrows(TranslationException.class, () -> execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": {
+              "https://legacy.example.org/rs1": [
+                "https://rs.example.org/rs1",
+                "https://rs.example.org/rs2"
+              ]
+            }
+          }
+        }
+        """));
+  }
+
+  @Test
+  void shouldHandleSingleStringAudienceValue() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("aud", "https://legacy.example.org/rs1");
+
+    execute(claims, """
+        {
+          "source": {
+            "claim": "aud",
+            "values": {
+              "https://legacy.example.org/rs1": ["https://rs.example.org/rs1"]
+            }
+          }
+        }
+        """);
+
+    assertEquals("https://rs.example.org/rs1", claims.get("aud"));
   }
 
   private void execute(Map<String, Object> claims, String config) {
