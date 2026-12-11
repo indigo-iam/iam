@@ -15,8 +15,6 @@
  */
 package it.infn.mw.iam.core.lifecycle;
 
-import static it.infn.mw.iam.core.IamNotificationType.ACCOUNT_PENDING_SUSPENSION;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,40 +27,31 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Component;
 
-import it.infn.mw.iam.config.lifecycle.LifecycleProperties;
-import it.infn.mw.iam.core.IamDeliveryStatus;
-import it.infn.mw.iam.notification.NotificationFactory;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+
 import it.infn.mw.iam.persistence.model.IamAccount;
-import it.infn.mw.iam.persistence.model.IamEmailNotification;
 import it.infn.mw.iam.persistence.repository.IamAccountRepository;
-import it.infn.mw.iam.persistence.repository.IamEmailNotificationRepository;
 
 @Component
 public class PendingSuspensionNotificationTask implements Runnable {
 
   public static final Logger LOG = LoggerFactory.getLogger(PendingSuspensionNotificationTask.class);
 
-  private final LifecycleProperties properties;
   private final IamAccountRepository accountRepo;
-  private final IamEmailNotificationRepository notificationRepo;
-  private final NotificationFactory notificationFactory;
+  private final PendingSuspensionDigestService digestService;
 
-  public PendingSuspensionNotificationTask(
-      LifecycleProperties properties,
-      IamAccountRepository accountRepo,
-      IamEmailNotificationRepository notificationRepo,
-      NotificationFactory notificationFactory) {
-    this.properties = properties;
+  public PendingSuspensionNotificationTask(IamAccountRepository accountRepo,
+      PendingSuspensionDigestService digestService) {
     this.accountRepo = accountRepo;
-    this.notificationRepo = notificationRepo;
-    this.notificationFactory = notificationFactory;
+    this.digestService = digestService;
   }
 
   public void createPendingSuspensionDigest() {
 
     List<IamAccount> accountsPendingSuspension = new ArrayList<>();
     Pageable pageRequest =
-        PageRequest.of(0, ExpiredAccountsHandler.PAGE_SIZE, Sort.by(Direction.ASC, "endTime"));
+        PageRequest.of(0, ExpiredAccountsHandler.PAGE_SIZE,
+            Sort.by(Direction.ASC, "endTime", "id"));
 
     while (true) {
       Page<IamAccount> expiredAccountsPage =
@@ -82,30 +71,12 @@ public class PendingSuspensionNotificationTask implements Runnable {
       pageRequest = expiredAccountsPage.nextPageable();
     }
 
-    if (accountsPendingSuspension.isEmpty()) {
-      LOG.debug("No accounts pending suspension found");
-      return;
-    }
-
-    // Mark all older pending digests as skipped, keep only the latest
-    List<IamEmailNotification> oldPendingDigests =
-        notificationRepo.findByNotificationType(ACCOUNT_PENDING_SUSPENSION);
-    for (IamEmailNotification oldDigest : oldPendingDigests) {
-      if (oldDigest.getDeliveryStatus() == IamDeliveryStatus.PENDING) {
-        oldDigest.setDeliveryStatus(IamDeliveryStatus.SKIPPED);
-        notificationRepo.save(oldDigest);
-        LOG.debug("Skipped pending digest id={}", oldDigest.getId());
-      }
-    }
-
-    LOG.info(
-        "Creating pending suspension digest for {} accounts", accountsPendingSuspension.size());
-    notificationFactory.createPendingSuspensionAccountsMessage(
-        accountsPendingSuspension,
-        properties.getAccount().getExpiredAccountPolicy().getSuspensionGracePeriodDays());
+    digestService.replacePendingDigests(accountsPendingSuspension);
   }
 
   @Override
+  @SchedulerLock(name = "pendingSuspensionDigest",
+      lockAtMostFor = "${lifecycle.account.lock-at-most-for:PT2H}", lockAtLeastFor = "PT1M")
   public void run() {
     createPendingSuspensionDigest();
   }

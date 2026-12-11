@@ -311,19 +311,30 @@ class AccountLifecycleTests implements LifecycleTestSupport {
 
   @Test
   void testNoPendingSuspensionDigestCreatedWhenNoAccountsPending() {
-    // Don't create any accounts with pending suspension status
+
+    accountService.setAccountEndTime(testAccount, Date.from(clock.daysBefore(1)));
+    handler.handleExpiredAccounts();
+
+    pendingSuspensionNotificationTask.createPendingSuspensionDigest();
 
     List<IamEmailNotification> digestNotifications =
         notificationRepo.findByNotificationType(IamNotificationType.ACCOUNT_PENDING_SUSPENSION);
-    assertThat(digestNotifications, hasSize(0));
+    assertThat(digestNotifications, hasSize(1));
+    IamEmailNotification queuedDigest = digestNotifications.get(0);
+    assertThat(queuedDigest.getDeliveryStatus(), is(IamDeliveryStatus.PENDING));
 
-    // Try to create digest when no accounts are pending
+    // The last affected account is renewed: it leaves the PENDING_SUSPENSION state
+    testAccount.getLabels().removeIf(l -> LIFECYCLE_STATUS_LABEL.equals(l.getName()));
+    repo.save(testAccount);
+
     pendingSuspensionNotificationTask.createPendingSuspensionDigest();
 
-    // Verify no digest was created
+    // The previously queued digest is skipped and no new one is created
     digestNotifications =
         notificationRepo.findByNotificationType(IamNotificationType.ACCOUNT_PENDING_SUSPENSION);
-    assertThat(digestNotifications, hasSize(0));
+    assertThat(digestNotifications, hasSize(1));
+    assertThat(digestNotifications.get(0).getId(), is(queuedDigest.getId()));
+    assertThat(digestNotifications.get(0).getDeliveryStatus(), is(IamDeliveryStatus.SKIPPED));
   }
 
 }
