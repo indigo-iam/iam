@@ -9,7 +9,11 @@ ${suspensionGracePeriodDays} days if no action is taken:
   Email: ${entry.account.userInfo.email}
   Expiration date: ${entry.expirationDateTime}
   Suspension date: ${entry.suspensionDateTime}
+<#if entry.gracePeriodElapsed>
+  Time left: Grace period elapsed; awaiting lifecycle processing
+<#else>
   Time left: ${entry.daysLeft} days, ${entry.hoursLeft} hours, ${entry.minutesLeft} minutes
+</#if>
 </#list>
 
 The ${organisationName} registration service

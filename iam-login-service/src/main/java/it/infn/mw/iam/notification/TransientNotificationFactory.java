@@ -443,8 +443,13 @@ public class TransientNotificationFactory implements NotificationFactory {
     return accounts.stream().map(account -> {
       LocalDateTime expirationDateTime = account.getEndTime().toInstant().atZone(ZoneId.of("UTC"))
         .toLocalDateTime();
-      LocalDateTime suspensionDateTime = expirationDateTime.plusDays(suspensionGracePeriodDays);
+      // The lifecycle handler suspends an account at the first run whose UTC midnight is past the
+      // end of the grace period, so the effective suspension is the first midnight after it
+      LocalDateTime suspensionDateTime = expirationDateTime.plusDays(suspensionGracePeriodDays)
+        .truncatedTo(ChronoUnit.DAYS)
+        .plusDays(1);
       LocalDateTime now = clock.instant().atZone(ZoneId.of("UTC")).toLocalDateTime();
+      boolean gracePeriodElapsed = !now.isBefore(suspensionDateTime);
 
       long days = ChronoUnit.DAYS.between(now, suspensionDateTime);
       long hours = ChronoUnit.HOURS.between(now, suspensionDateTime) % 24;
@@ -454,6 +459,7 @@ public class TransientNotificationFactory implements NotificationFactory {
       entry.put("account", account);
       entry.put("expirationDateTime", expirationDateTime.format(dateTimeFormatter));
       entry.put("suspensionDateTime", suspensionDateTime.format(dateTimeFormatter));
+      entry.put("gracePeriodElapsed", gracePeriodElapsed);
       entry.put("daysLeft", days);
       entry.put("hoursLeft", hours);
       entry.put("minutesLeft", minutes);

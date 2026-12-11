@@ -20,8 +20,13 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -307,6 +312,47 @@ class AccountLifecycleTests implements LifecycleTestSupport {
 
     notificationDelivery.sendPendingNotifications();
     assertThat(notificationDelivery.getDeliveredNotifications(), hasSize(2));
+  }
+
+  @Test
+  void testPendingSuspensionDigestShowsEffectiveSuspensionDateAndElapsedGracePeriod() {
+
+    Date endTime = Date.from(clock.daysBefore(1));
+    accountService.setAccountEndTime(testAccount, endTime);
+    handler.handleExpiredAccounts();
+
+    // Suspension grace period is 7 days: suspension happens at the first midnight (UTC) after it
+    LocalDateTime effectiveSuspension = endTime.toInstant()
+      .atZone(ZoneOffset.UTC)
+      .toLocalDateTime()
+      .plusDays(7)
+      .truncatedTo(ChronoUnit.DAYS)
+      .plusDays(1);
+    String expectedSuspensionDate = "Suspension date: "
+        + effectiveSuspension.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+
+    pendingSuspensionNotificationTask.createPendingSuspensionDigest();
+
+    List<IamEmailNotification> digests =
+        notificationRepo.findByNotificationType(IamNotificationType.ACCOUNT_PENDING_SUSPENSION);
+    assertThat(digests, hasSize(1));
+    assertThat(digests.get(0).getBody(), containsString(expectedSuspensionDate));
+    assertThat(digests.get(0).getBody(), containsString("days,"));
+    assertThat(digests.get(0).getBody(), not(containsString("Grace period elapsed")));
+
+    // The cut-off has passed but the lifecycle handler has not processed the account yet
+    clock.advance(Duration.ofDays(8));
+    pendingSuspensionNotificationTask.createPendingSuspensionDigest();
+
+    digests =
+        notificationRepo.findByNotificationType(IamNotificationType.ACCOUNT_PENDING_SUSPENSION);
+    IamEmailNotification latest = digests.stream()
+      .filter(n -> n.getDeliveryStatus() == IamDeliveryStatus.PENDING)
+      .findFirst()
+      .orElseThrow();
+    assertThat(latest.getBody(),
+        containsString("Time left: Grace period elapsed; awaiting lifecycle processing"));
+    assertThat(latest.getBody(), not(containsString("days,")));
   }
 
   @Test
