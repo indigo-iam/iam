@@ -69,6 +69,18 @@
 * The legacy dashboard remains enabled by default. Set `IAM_DASHBOARD_LEGACY_ENABLED=false` to disable its views and configure `IAM_DASHBOARD_BASE_PATH` for the replacement dashboard.
 * The account lifecycle lock defaults to `PT2H`. Set `IAM_ACCOUNT_LIFECYCLE_LOCK_AT_MOST_FOR` to a duration longer than the maximum expected job runtime.
 
+### Security advisories
+
+The [EGI Software Vulnerability Group advisory](https://advisories.egi.eu/Advisory-EGI-SVG-2026-60) summarizes the vulnerabilities fixed in this release. Details are available in the individual GitHub advisories:
+
+- [GHSA-5vxx-8h8v-28m7](https://github.com/indigo-iam/iam/security/advisories/GHSA-5vxx-8h8v-28m7)
+- [GHSA-66hm-wwm6-f8q6](https://github.com/indigo-iam/iam/security/advisories/GHSA-66hm-wwm6-f8q6)
+- [GHSA-2g35-3m98-j5jr](https://github.com/indigo-iam/iam/security/advisories/GHSA-2g35-3m98-j5jr)
+- [GHSA-56hg-v8cf-3rm6](https://github.com/indigo-iam/iam/security/advisories/GHSA-56hg-v8cf-3rm6)
+- [GHSA-fpc2-gcf3-7mrh](https://github.com/indigo-iam/iam/security/advisories/GHSA-fpc2-gcf3-7mrh)
+- [GHSA-m77q-xhxp-gpw5](https://github.com/indigo-iam/iam/security/advisories/GHSA-m77q-xhxp-gpw5)
+- [GHSA-m7rx-vv4g-4jq2](https://github.com/indigo-iam/iam/security/advisories/GHSA-m7rx-vv4g-4jq2)
+
 ## 1.15.1 (2026-11-24)
 
 * Rebuild container images with an updated Eclipse Temurin 17 runtime addressing the Java4Shell vulnerability (CVE-2026-114938)
