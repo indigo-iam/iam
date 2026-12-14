@@ -64,7 +64,8 @@ import it.infn.mw.iam.test.util.oauth.MockOAuth2Filter;
 
 @SpringBootTest(
     classes = {IamLoginService.class, CoreControllerTestSupport.class, ScimRestUtilsMvc.class},
-    webEnvironment = WebEnvironment.MOCK)
+    webEnvironment = WebEnvironment.MOCK,
+    properties = "iam.user-profile.editable-fields=name,surname,email,picture")
 @WithMockOAuthUser(clientId = SCIM_CLIENT_ID, scopes = {SCIM_READ_SCOPE, SCIM_WRITE_SCOPE})
 @AutoConfigureMockMvc
 @Transactional

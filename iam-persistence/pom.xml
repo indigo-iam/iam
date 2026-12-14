@@ -22,7 +22,7 @@
   <parent>
     <groupId>it.infn.mw.iam-parent</groupId>
     <artifactId>iam-parent</artifactId>
-    <version>1.15.0</version>
+    <version>1.16.0</version>
   </parent>
 
   <groupId>it.infn.mw.iam-persistence</groupId>
@@ -33,6 +33,7 @@
   <description>The INDIGO IAM persistence classes</description>
 
   <properties>
+    <sonar.coverage.jacoco.xmlReportPaths>${iam.shared.coverage.reports}</sonar.coverage.jacoco.xmlReportPaths>
     <spring-boot.build-image.skip>true</spring-boot.build-image.skip>
   </properties>
 

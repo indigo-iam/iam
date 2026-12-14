@@ -76,11 +76,14 @@ public class CernHrLifecycleUtils {
   }
 
   public static Optional<ParticipationDTO> getMostRecentMembership(Set<ParticipationDTO> p,
-      String experimentName) {
+      String experimentName, Clock clock) {
     Comparator<ParticipationDTO> comparator =
         nullsLast(comparing(ParticipationDTO::getEndDate, nullsLast(naturalOrder())).reversed());
+    Date today = Date.from(clock.instant());
     return p.stream()
       .filter(c -> c.getExperiment().equalsIgnoreCase(experimentName))
+      .filter(c -> c.getStartDate() != null
+          && DateTimeComparator.getDateOnlyInstance().compare(c.getStartDate(), today) <= 0)
       .sorted(comparator)
       .findFirst();
   }

@@ -136,22 +136,26 @@ public class IamIntrospectionService implements IntrospectionService {
 
     } catch (UnauthorizedClientException e) {
 
-      LOG.info("Failed introspection of token, client validation error: {}", e.getMessage());
+      LOG.info("Failed introspection of token, caller={}, client validation error: {}",
+          getCaller(auth), e.getMessage());
       return IntrospectionResponse.inactive();
 
     } catch (InvalidTokenException | InvalidGrantException e) {
 
-      LOG.info("Failed introspection of token, invalid token value: {}", e.getMessage());
+      LOG.info("Failed introspection of token, caller={}, invalid token value: {}", getCaller(auth),
+          e.getMessage());
       return IntrospectionResponse.inactive();
 
     } catch (ParseException e) {
 
-      LOG.info("Failed introspection of token, malformed token: {}", e.getMessage());
+      LOG.info("Failed introspection of token, caller={}, malformed token: {}", getCaller(auth),
+          e.getMessage());
       return IntrospectionResponse.inactive();
 
     } catch (RestClientException e) {
 
-      LOG.info("Failed introspection of token, discovery failed: {}", e.getMessage());
+      LOG.info("Failed introspection of token, caller={}, discovery failed: {}", getCaller(auth),
+          e.getMessage());
       return IntrospectionResponse.inactive();
     }
 
@@ -247,12 +251,15 @@ public class IamIntrospectionService implements IntrospectionService {
 
   private ClientDetailsEntity loadClient(Authentication auth) {
 
-    String clientId =
-        auth instanceof OAuth2Authentication oauth2 ? oauth2.getOAuth2Request().getClientId()
-            : auth.getName();
+    String clientId = getCaller(auth);
     return (iamProperties.getClient().isTrackLastUsed()
         ? clientService.findClientByClientIdAndMarkUsed(clientId)
         : clientService.findClientByClientId(clientId)).orElseThrow();
+  }
+
+  private String getCaller(Authentication auth) {
+    return auth instanceof OAuth2Authentication oauth2 ? oauth2.getOAuth2Request().getClientId()
+        : auth.getName();
   }
 
   public record TokenInfo(String tokenValue, TokenTypeHint tokenType, JWTClaimsSet claims,

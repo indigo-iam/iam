@@ -158,6 +158,21 @@ class CernAccountLifecycleTests implements LifecycleTestSupport {
   }
 
   @Test
+  void testFutureParticipationExpiresAccount() {
+    VOPersonDTO person = voPerson(clock, CERN_PERSON_ID);
+    person.setParticipations(Sets.newHashSet(
+        getParticipation("test", Date.from(clock.daysAfter(10)), null)));
+    when(hrDb.getHrDbPersonRecord(CERN_PERSON_ID)).thenReturn(Optional.of(person));
+
+    cernHrLifecycleHandler.run();
+
+    IamAccount account = loadAccount(CERN_USER_UUID);
+    assertThat(account.getLabelByPrefixAndName(LABEL_CERN_PREFIX, LABEL_STATUS)
+      .orElseThrow().getValue(), is(CernStatus.EXPIRED.name()));
+    assertTrue(!account.getEndTime().after(Date.from(clock.instant())));
+  }
+
+  @Test
   void testUserSuspensionWorksAfterCernHrEndTimeUpdate() {
 
     IamAccount testAccount = loadAccount(CERN_USER_UUID);
