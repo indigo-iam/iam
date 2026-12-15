@@ -339,8 +339,10 @@ public abstract class BaseAccessTokenBuilder implements AccessTokenBuilder {
       builder.claim(ACT, actClaimContent);
 
     } catch (ParseException e) {
-      LOG.error("Error getting claims from subject token: {}",
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Error getting claims from subject token: {}",
+            sanitizeForLogging(e.getMessage()));
+      }
     }
   }
 

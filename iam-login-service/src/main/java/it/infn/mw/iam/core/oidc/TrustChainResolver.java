@@ -167,9 +167,11 @@ public class TrustChainResolver {
         }
       } catch (FederationException e) {
         invalidChains++;
-        LOG.warn("Failed to resolve authority {} for entity {}: {}",
-            sanitizeForLogging(superior.getValue()), sanitizeForLogging(subId),
-            sanitizeForLogging(e.getMessage()));
+        if (LOG.isWarnEnabled()) {
+          LOG.warn("Failed to resolve authority {} for entity {}: {}",
+              sanitizeForLogging(superior.getValue()), sanitizeForLogging(subId),
+              sanitizeForLogging(e.getMessage()));
+        }
       }
     }
 

@@ -65,7 +65,9 @@ public class JwtUtils {
     try {
       claims = jwt.getJWTClaimsSet();
     } catch (ParseException e) {
-      LOG.warn("Error parsing jwt claims: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isWarnEnabled()) {
+        LOG.warn("Error parsing jwt claims: {}", sanitizeForLogging(e.getMessage()));
+      }
       return emptyMap();
     }
 
@@ -81,8 +83,10 @@ public class JwtUtils {
       } else if (claimValue instanceof URL) {
         claimsMap.put(claimName, ((URL) claimValue).toString());
       } else {
-        LOG.warn("Unsupported claim type '{}' for claim '{}'... skipping it",
-            claimValue.getClass().getName(), sanitizeForLogging(claimName));
+        if (LOG.isWarnEnabled()) {
+          LOG.warn("Unsupported claim type '{}' for claim '{}'... skipping it",
+              claimValue.getClass().getName(), sanitizeForLogging(claimName));
+        }
       }
     }
     return claimsMap;

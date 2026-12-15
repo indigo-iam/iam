@@ -95,7 +95,9 @@ public class OpaScopePolicyEngine extends DefaultScopePolicyEngine {
 
     } catch (RestClientException e) {
 
-      LOG.error("Error retrieving OPA response: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Error retrieving OPA response: {}", sanitizeForLogging(e.getMessage()));
+      }
       throw new ScopePolicyException("Unable to contact OPA", e);
     }
   }

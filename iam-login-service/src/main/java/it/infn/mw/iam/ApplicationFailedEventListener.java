@@ -35,8 +35,12 @@ public class ApplicationFailedEventListener implements ApplicationListener<Appli
     Throwable root =
         NestedExceptionUtils.getMostSpecificCause(event.getException());
 
-    LOG.error("Application failed to start: {}", sanitizeForLogging(root.getMessage()));
-    LOG.debug("Cause: {}",
-        sanitizeForLogging(event.getException().getCause().getMessage()));
+    if (LOG.isErrorEnabled()) {
+      LOG.error("Application failed to start: {}", sanitizeForLogging(root.getMessage()));
+    }
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Cause: {}",
+          sanitizeForLogging(event.getException().getCause().getMessage()));
+    }
   }
 }

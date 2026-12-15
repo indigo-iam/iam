@@ -201,7 +201,9 @@ public class OIDCAuthenticationProvider implements AuthenticationProvider {
         return acrClaim.toString();
       }
     } catch (ParseException e) {
-      LOG.error("Error parsing JWT claims: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Error parsing JWT claims: {}", sanitizeForLogging(e.getMessage()));
+      }
     }
     return null;
   }

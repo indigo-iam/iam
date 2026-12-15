@@ -104,9 +104,11 @@ public class DefaultScopeFilter implements ScopeFilter {
       if (!cleanedRequestedScopes.equals(filteredScopes)) {
         Set<String> removedScopes = new HashSet<>(cleanedRequestedScopes);
         removedScopes.removeAll(filteredScopes);
-        LOG.info("Scope policy removed scopes {} for client {}",
-            removedScopes.stream().map(LogUtils::sanitizeForLogging).collect(Collectors.toSet()),
-            sanitizeForLogging(clientId));
+        if (LOG.isInfoEnabled()) {
+          LOG.info("Scope policy removed scopes {} for client {}",
+              removedScopes.stream().map(LogUtils::sanitizeForLogging).collect(Collectors.toSet()),
+              sanitizeForLogging(clientId));
+        }
 
         if (config.getScopeAuthz().isEarlyFail()) {
           throw new InvalidRequestException("Scopes not allowed by the scope policy");

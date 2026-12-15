@@ -49,7 +49,9 @@ public class Jackson2AuditDataSerializer implements AuditDataSerializer {
       json = mapper.writeValueAsString(event);
 
     } catch (JsonProcessingException e) {
-      LOG.error("Audit data serialization failed: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Audit data serialization failed: {}", sanitizeForLogging(e.getMessage()));
+      }
       json = "Data parsing error: " + sanitizeForLogging(e.getMessage());
     }
 

@@ -43,8 +43,10 @@ public final class AuthenticationStateMask {
     try {
       svc.checkLoginAllowed(accountUuid);
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception for account {}: {}", accountUuid,
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception for account {}: {}", accountUuid,
+            sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     }
   }
@@ -54,8 +56,10 @@ public final class AuthenticationStateMask {
     try {
       svc.resetLoginLockout(accountUuid, reason);
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception during reset for account {}: {}", accountUuid,
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception during reset for account {}: {}", accountUuid,
+            sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     }
   }
@@ -64,7 +68,9 @@ public final class AuthenticationStateMask {
     try {
       return action.call();
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception: {}", sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     } catch (RuntimeException e) {
       throw e;

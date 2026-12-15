@@ -98,7 +98,9 @@ public enum Saml2Attribute {
         attributes.put(Saml2Attribute.from(a.getName()),
             credential.getAttributeAsString(a.getName()));
       } catch (IllegalArgumentException e) {
-        LOG.debug("SAML attribute {} not supported", sanitizeForLogging(a.getName()));
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("SAML attribute {} not supported", sanitizeForLogging(a.getName()));
+        }
       }
     }
     return attributes;

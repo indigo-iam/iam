@@ -105,8 +105,10 @@ public class IamX509PreauthenticationProcessingFilter
   }
 
   protected void logX509CredentialInfo(IamX509AuthenticationCredential cred) {
-    LOG.debug("Found valid X.509 credential in request with principal subject '{}'",
-        sanitizeForLogging(cred.getSubject()));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Found valid X.509 credential in request with principal subject '{}'",
+          sanitizeForLogging(cred.getSubject()));
+    }
   }
 
   @Override

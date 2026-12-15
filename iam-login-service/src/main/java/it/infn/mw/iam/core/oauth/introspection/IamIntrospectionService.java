@@ -119,8 +119,10 @@ public class IamIntrospectionService implements IntrospectionService {
           } else {
             OAuth2AuthenticatedPrincipal introspectionResult = introspector.introspect(tokenValue);
 
-            LOG.info("Introspection result for token issued by {}: active={}",
-                sanitizeForLogging(issuer), introspectionResult.getAttribute("active"));
+            if (LOG.isInfoEnabled()) {
+              LOG.info("Introspection result for token issued by {}: active={}",
+                  sanitizeForLogging(issuer), introspectionResult.getAttribute("active"));
+            }
 
             response = convertIntrospectionResponse(introspectionResult);
           }
@@ -129,26 +131,34 @@ public class IamIntrospectionService implements IntrospectionService {
 
     } catch (UnauthorizedClientException e) {
 
-      LOG.info("Failed introspection of token, caller={}, client validation error: {}",
-          getCaller(auth), sanitizeForLogging(e.getMessage()));
+      if (LOG.isInfoEnabled()) {
+        LOG.info("Failed introspection of token, caller={}, client validation error: {}",
+            getCaller(auth), sanitizeForLogging(e.getMessage()));
+      }
       return IntrospectionResponse.inactive();
 
     } catch (InvalidTokenException | InvalidGrantException e) {
 
-      LOG.info("Failed introspection of token, caller={}, invalid token value: {}", getCaller(auth),
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isInfoEnabled()) {
+        LOG.info("Failed introspection of token, caller={}, invalid token value: {}", getCaller(auth),
+            sanitizeForLogging(e.getMessage()));
+      }
       return IntrospectionResponse.inactive();
 
     } catch (ParseException e) {
 
-      LOG.info("Failed introspection of token, caller={}, malformed token: {}", getCaller(auth),
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isInfoEnabled()) {
+        LOG.info("Failed introspection of token, caller={}, malformed token: {}", getCaller(auth),
+            sanitizeForLogging(e.getMessage()));
+      }
       return IntrospectionResponse.inactive();
 
     } catch (RestClientException e) {
 
-      LOG.info("Failed introspection of token, caller={}, discovery failed: {}", getCaller(auth),
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isInfoEnabled()) {
+        LOG.info("Failed introspection of token, caller={}, discovery failed: {}", getCaller(auth),
+            sanitizeForLogging(e.getMessage()));
+      }
       return IntrospectionResponse.inactive();
     }
 
@@ -184,7 +194,9 @@ public class IamIntrospectionService implements IntrospectionService {
 
     if (!c.isActive()) {
       String errorMsg = String.format(SUSPENDED_CLIENT_ERROR, c.getClientId());
-      LOG.error("{}", sanitizeForLogging(errorMsg));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("{}", sanitizeForLogging(errorMsg));
+      }
       throw new UnauthorizedClientException(errorMsg);
     }
   }

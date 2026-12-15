@@ -166,7 +166,9 @@ public class DefaultRegistrationRequestService
           validationService.validateRegistrationRequest(dto, extAuthnInfo);
 
       if (!result.isOk()) {
-        LOG.info("Request validation failed: {}", sanitizeForLogging(result.getErrorMessage()));
+        if (LOG.isInfoEnabled()) {
+          LOG.info("Request validation failed: {}", sanitizeForLogging(result.getErrorMessage()));
+        }
         throw new RegistrationRequestValidatorError(result.getErrorMessage());
       }
     }

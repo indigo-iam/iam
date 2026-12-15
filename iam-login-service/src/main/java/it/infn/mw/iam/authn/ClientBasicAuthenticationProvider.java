@@ -53,7 +53,9 @@ public class ClientBasicAuthenticationProvider implements AuthenticationProvider
         clientService.findClientByClientId(authentication.getName());
 
     if (client.isEmpty()) {
-      LOG.debug("Client with id {} was not found", sanitizeForLogging(authentication.getName()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Client with id {} was not found", sanitizeForLogging(authentication.getName()));
+      }
       throw new BadCredentialsException("Bad client credentials");
     }
 
@@ -62,7 +64,9 @@ public class ClientBasicAuthenticationProvider implements AuthenticationProvider
     if (tokenAuthnMethod == ClientAuthMethod.NONE) {
       if (client.get().getClientSecret() != null) {
 
-        LOG.debug("Public client with id {} has a not-null secret", sanitizeForLogging(client.get().getClientId()));
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("Public client with id {} has a not-null secret", sanitizeForLogging(client.get().getClientId()));
+        }
         throw new AuthenticationServiceException("Public client requires no secret");
       }
       if (authentication.getCredentials() == null
@@ -76,8 +80,10 @@ public class ClientBasicAuthenticationProvider implements AuthenticationProvider
     if (!(tokenAuthnMethod == ClientAuthMethod.SECRET_BASIC
         || tokenAuthnMethod == ClientAuthMethod.SECRET_POST)) {
 
-      LOG.debug("Client with id {} does not support basic authentication",
-          sanitizeForLogging(client.get().getClientId()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Client with id {} does not support basic authentication",
+            sanitizeForLogging(client.get().getClientId()));
+      }
       throw new AuthenticationServiceException("Client does not support basic authentication");
     }
 

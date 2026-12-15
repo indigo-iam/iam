@@ -45,7 +45,9 @@ public class Jackson2AuditDataSerializer implements AuditDataSerializer {
     try {
       json = mapper.writeValueAsString(event);
     } catch (JsonProcessingException e) {
-      LOG.error("VOMS audit serialization failed: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("VOMS audit serialization failed: {}", sanitizeForLogging(e.getMessage()));
+      }
       json = "Data parsing error: " + sanitizeForLogging(e.getMessage());
     }
     return json;

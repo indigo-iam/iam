@@ -58,8 +58,10 @@ public class DefaultOidcValidatorResolver implements ValidatorResolver<JWT> {
         .collect(toMap(OidcProvider::getIssuer,
             p -> configParser.parseValidatorProperties(p.getValidator())));
     } catch (ValidatorConfigError e) {
-      LOG.error("Error parsing oidc token validation rules: {}",
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Error parsing oidc token validation rules: {}",
+            sanitizeForLogging(e.getMessage()));
+      }
     } finally {
       checksByIssuer = checks;
     }

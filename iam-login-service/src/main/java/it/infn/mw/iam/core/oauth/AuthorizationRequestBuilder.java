@@ -72,7 +72,9 @@ public class AuthorizationRequestBuilder {
       return;
     }
 
-    LOG.debug("Filtering requested scopes for client {}", sanitizeForLogging(clientId));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Filtering requested scopes for client {}", sanitizeForLogging(clientId));
+    }
     String rawScopes = inputParams.get(OAuth2Utils.SCOPE);
     Set<String> requestedScopes = OAuth2Utils.parseParameterList(rawScopes);
     Set<String> authorizedScopes = scopeFilter.filterScopes(requestedScopes, authn, clientId);

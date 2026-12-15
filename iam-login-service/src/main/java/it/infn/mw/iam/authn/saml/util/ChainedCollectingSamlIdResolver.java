@@ -52,8 +52,10 @@ public class ChainedCollectingSamlIdResolver implements SamlUserIdentifierResolv
 
       if (!result.getResolvedIds().isEmpty()) {
         collectedIds.addAll(result.getResolvedIds());
-        LOG.debug("Resolved SAML user id: {}",
-            sanitizeForLogging(result.getResolvedIds().get(0).getAttributeId()));
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("Resolved SAML user id: {}",
+              sanitizeForLogging(result.getResolvedIds().get(0).getAttributeId()));
+        }
       }
 
       if (!result.getErrorMessages().isEmpty()) {

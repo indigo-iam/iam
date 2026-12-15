@@ -55,14 +55,18 @@ public class DefaultSamlValidator
 
     if (checks.isPresent()) {
       ValidatorResult result = checks.get().validate(samlCredentials);
-      LOG.debug("SAML validation result: {} {}", result.getStatus(),
-          sanitizeForLogging(result.getMessage()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("SAML validation result: {} {}", result.getStatus(),
+            sanitizeForLogging(result.getMessage()));
+      }
       if (!result.isSuccess()) {
         throw new ValidatorError(result.getMessage());
       }
     } else {
-      LOG.debug("No checks defined for entity: {}",
-          sanitizeForLogging(samlCredentials.getRemoteEntityID()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("No checks defined for entity: {}",
+            sanitizeForLogging(samlCredentials.getRemoteEntityID()));
+      }
     }
   }
 

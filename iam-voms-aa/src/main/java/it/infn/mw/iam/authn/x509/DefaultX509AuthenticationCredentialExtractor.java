@@ -121,7 +121,9 @@ public class DefaultX509AuthenticationCredentialExtractor
     final String errorMsg =
         String.format("Could not parse X.509 certificate verification header: %s", VERIFY.header);
 
-    LOG.error("{}: {}", errorMsg, sanitizeForLogging(verifyHeaderContent));
+    if (LOG.isErrorEnabled()) {
+      LOG.error("{}: {}", errorMsg, sanitizeForLogging(verifyHeaderContent));
+    }
     throw new IllegalArgumentException(errorMsg);
 
   }

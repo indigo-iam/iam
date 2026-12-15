@@ -58,8 +58,10 @@ public class AuthenticationTimeStamper extends SavedRequestAwareAuthenticationSu
       session.removeAttribute(ConnectRequestParameters.PROMPT_REQUESTED);
     }
 
-    LOG.info("Successful Authentication of {} at {}",
-        sanitizeForLogging(authentication.getName()), authTimestamp);
+    if (LOG.isInfoEnabled()) {
+      LOG.info("Successful Authentication of {} at {}",
+          sanitizeForLogging(authentication.getName()), authTimestamp);
+    }
 
     super.onAuthenticationSuccess(request, response, authentication);
 

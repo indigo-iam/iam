@@ -45,10 +45,12 @@ public class OAuth2ExceptionHandler {
   public ResponseEntity<OAuth2Exception> handleException(OAuth2Exception exception)
       throws Exception {
 
-    log.info(
-        "Handling OAuth2 error: type={}, message={}",
-        exception.getClass().getSimpleName(),
-        sanitizeForLogging(exception.getMessage()));
+    if (log.isInfoEnabled()) {
+      log.info(
+          "Handling OAuth2 error: type={}, message={}",
+          exception.getClass().getSimpleName(),
+          sanitizeForLogging(exception.getMessage()));
+    }
 
     return exceptionTranslator.translate(exception);
   }

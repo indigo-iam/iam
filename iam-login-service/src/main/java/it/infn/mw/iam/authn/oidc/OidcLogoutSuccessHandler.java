@@ -91,15 +91,19 @@ public class OidcLogoutSuccessHandler implements LogoutSuccessHandler {
         .findFirst();
 
       if (client.isEmpty()) {
-        LOG.debug("OIDC logout: no matching client found in audiences {}",
-            sanitizeForLogging(String.valueOf(audience)));
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("OIDC logout: no matching client found in audiences {}",
+              sanitizeForLogging(String.valueOf(audience)));
+        }
         response.sendRedirect(fallback);
         return;
       }
 
       if (!client.get().getPostLogoutRedirectUris().contains(redirectUri)) {
-        LOG.debug("OIDC logout redirect denied: invalid redirect URI {}",
-            sanitizeForLogging(redirectUri));
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("OIDC logout redirect denied: invalid redirect URI {}",
+              sanitizeForLogging(redirectUri));
+        }
         response.sendRedirect(fallback);
         return;
       }

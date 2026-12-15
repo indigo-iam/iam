@@ -106,8 +106,10 @@ public class DefaultOidcTokenRequestor implements OidcTokenRequestor {
 
       return Optional.of(response);
     } catch (Exception jsonParsingError) {
-      LOG.error("Error parsing OIDC token endpoint response: {}",
-          sanitizeForLogging(jsonParsingError.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("Error parsing OIDC token endpoint response: {}",
+            sanitizeForLogging(jsonParsingError.getMessage()));
+      }
 
       return Optional.empty();
     }

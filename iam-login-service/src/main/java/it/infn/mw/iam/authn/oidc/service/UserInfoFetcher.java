@@ -51,7 +51,9 @@ public class UserInfoFetcher {
       return Optional.empty();
     }
 
-    LOG.debug("UserInfo request to: {}", sanitizeForLogging(metadata.userInfoEndpoint()));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("UserInfo request to: {}", sanitizeForLogging(metadata.userInfoEndpoint()));
+    }
 
     RestTemplate restTemplate = factory.newRestTemplate();
 
@@ -61,8 +63,10 @@ public class UserInfoFetcher {
         restTemplate.getForObject(metadata.userInfoEndpoint(), UserInfoResponse.class);
 
     if (response == null) {
-      LOG.warn("Received empty userinfo response from {}",
-          sanitizeForLogging(metadata.userInfoEndpoint()));
+      if (LOG.isWarnEnabled()) {
+        LOG.warn("Received empty userinfo response from {}",
+            sanitizeForLogging(metadata.userInfoEndpoint()));
+      }
       return Optional.empty();
     }
 

@@ -68,7 +68,9 @@ public class ExternalAuthenticationFailureHandler extends ExternalAuthentication
       errorMessage = exception.getCause().getMessage();
     }
 
-    LOG.info("External authentication failure: {}", sanitizeForLogging(errorMessage));
+    if (LOG.isInfoEnabled()) {
+      LOG.info("External authentication failure: {}", sanitizeForLogging(errorMessage));
+    }
 
     saveAuthenticationErrorInSession(request, exception);
 

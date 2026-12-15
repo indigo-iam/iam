@@ -130,9 +130,11 @@ public class IamDeviceEndpointController {
     Set<String> allowedScopes = client.getScope();
 
     if (!scopeService.scopesMatch(allowedScopes, requestedScopes)) {
-      logger.error("Client asked for {} but is allowed {}",
-          sanitizeForLogging(String.valueOf(requestedScopes)),
-          sanitizeForLogging(String.valueOf(allowedScopes)));
+      if (logger.isErrorEnabled()) {
+        logger.error("Client asked for {} but is allowed {}",
+            sanitizeForLogging(String.valueOf(requestedScopes)),
+            sanitizeForLogging(String.valueOf(allowedScopes)));
+      }
       throw OAuth2ProtocolException
         .invalidScope("One or more requested scope is not allowed for client '" + clientId + "'");
     }

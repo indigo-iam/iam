@@ -67,7 +67,9 @@ public class TrustChainValidator {
         TrustChain tc = validate(chain);
         validChains.add(tc);
       } catch (FederationException e) {
-        LOG.warn("Invalid chain discarded: {}", sanitizeForLogging(e.getMessage()));
+        if (LOG.isWarnEnabled()) {
+          LOG.warn("Invalid chain discarded: {}", sanitizeForLogging(e.getMessage()));
+        }
       }
     }
 

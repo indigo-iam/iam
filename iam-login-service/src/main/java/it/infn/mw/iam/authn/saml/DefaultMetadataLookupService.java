@@ -204,7 +204,9 @@ public class DefaultMetadataLookupService
         }
 
       } catch (MetadataProviderException e) {
-        LOG.warn("Error accessing metadata for entity: {}", sanitizeForLogging(idpName));
+        if (LOG.isWarnEnabled()) {
+          LOG.warn("Error accessing metadata for entity: {}", sanitizeForLogging(idpName));
+        }
       }
 
     }

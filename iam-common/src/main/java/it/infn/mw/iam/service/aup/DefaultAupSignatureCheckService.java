@@ -58,20 +58,26 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
     Date now = Date.from(clock.instant());
 
     if (!aup.isPresent()) {
-      LOG.debug("AUP signature not needed for account '{}': AUP is not defined",
-          sanitizeForLogging(account.getUsername()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("AUP signature not needed for account '{}': AUP is not defined",
+            sanitizeForLogging(account.getUsername()));
+      }
       return false;
     }
 
     if (account.isServiceAccount()) {
-      LOG.debug("AUP signature not needed for account '{}': Account is a service account",
-          sanitizeForLogging(account.getUsername()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("AUP signature not needed for account '{}': Account is a service account",
+            sanitizeForLogging(account.getUsername()));
+      }
       return false;
     }
 
     if (isNull(account.getAupSignature())) {
-      LOG.debug("AUP signature needed for account '{}': no signature record found for user",
-          sanitizeForLogging(account.getUsername()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("AUP signature needed for account '{}': no signature record found for user",
+            sanitizeForLogging(account.getUsername()));
+      }
       return true;
     }
 
@@ -88,10 +94,12 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
         // The signature was on the last version of the AUP
         boolean signatureNeeded = now.compareTo(signatureValidTime) > 0;
         String signatureNeededString = (signatureNeeded ? "needed" : "not needed");
-        LOG.debug(
-            "AUP signature {} for account '{}': Now '{}' AUP signature time '{}', AUP signature end of validity '{}'",
-            signatureNeededString, sanitizeForLogging(account.getUsername()), now, signatureTime,
-            signatureValidTime);
+        if (LOG.isDebugEnabled()) {
+          LOG.debug(
+              "AUP signature {} for account '{}': Now '{}' AUP signature time '{}', AUP signature end of validity '{}'",
+              signatureNeededString, sanitizeForLogging(account.getUsername()), now, signatureTime,
+              signatureValidTime);
+        }
         return signatureNeeded;
       }
 
@@ -99,9 +107,11 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
     }
 
     // The signature is needed anyway since it was done before the last changes to the AUP
-    LOG.debug(
-        "AUP signature needed for account '{}': AUP signature time '{}', AUP last modified time '{}'",
-        sanitizeForLogging(account.getUsername()), signatureTime, aupLastModifiedTime);
+    if (LOG.isDebugEnabled()) {
+      LOG.debug(
+          "AUP signature needed for account '{}': AUP signature time '{}', AUP last modified time '{}'",
+          sanitizeForLogging(account.getUsername()), signatureTime, aupLastModifiedTime);
+    }
 
     return true;
   }

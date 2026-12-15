@@ -91,17 +91,23 @@ public class IamX509AuthenticationUserDetailService
 
     String principal = (String) token.getPrincipal();
 
-    LOG.debug("Loading IAM account for X.509 principal '{}'",
-        sanitizeForLogging(principal));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Loading IAM account for X.509 principal '{}'",
+          sanitizeForLogging(principal));
+    }
 
     IamAccount account = accountRepository.findByCertificateSubject(principal).orElseThrow(() -> {
       final String msg = String.format("No IAM account found for X.509 principal '%s'", principal);
-      LOG.debug("{}", sanitizeForLogging(msg));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("{}", sanitizeForLogging(msg));
+      }
       return new UsernameNotFoundException(msg);
     });
 
-    LOG.debug("Found IAM account {} linked to principal '{}'", account.getUuid(),
-        sanitizeForLogging(principal));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Found IAM account {} linked to principal '{}'", account.getUuid(),
+          sanitizeForLogging(principal));
+    }
 
     return buildUserFromIamAccount(account, token);
 

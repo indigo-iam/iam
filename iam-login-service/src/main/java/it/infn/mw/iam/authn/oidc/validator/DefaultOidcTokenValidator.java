@@ -52,11 +52,15 @@ public class DefaultOidcTokenValidator implements AuthenticationValidator<OIDCAu
     Optional<ValidatorCheck<JWT>> checks = resolver.resolveChecks(token.getIssuer());
 
     if (!checks.isPresent()) {
-      LOG.debug("No checks defined for issuer: {}", sanitizeForLogging(token.getIssuer()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("No checks defined for issuer: {}", sanitizeForLogging(token.getIssuer()));
+      }
     } else {
       ValidatorResult result = checks.get().validate(token.getIdToken());
-      LOG.debug("OIDC token validation result: {} {}", result.getStatus(),
-          sanitizeForLogging(result.getMessage()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("OIDC token validation result: {} {}", result.getStatus(),
+            sanitizeForLogging(result.getMessage()));
+      }
       if (!result.isSuccess()) {
         throw new ValidatorError(result.getMessage());
       }

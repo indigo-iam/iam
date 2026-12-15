@@ -35,7 +35,9 @@ public class DumpHeadersFilter extends CommonsRequestLoggingFilter {
     while (headerNames.hasMoreElements()) {
       String headerName = headerNames.nextElement();
 
-      logger.debug("Request header present: " + sanitizeForLogging(headerName));
+      if (logger.isDebugEnabled()) {
+        logger.debug("Request header present: " + sanitizeForLogging(headerName));
+      }
     }
 
   }

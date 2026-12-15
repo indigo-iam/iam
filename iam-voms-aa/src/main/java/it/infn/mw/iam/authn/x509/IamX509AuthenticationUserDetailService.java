@@ -67,9 +67,11 @@ public class IamX509AuthenticationUserDetailService
     IamX509AuthenticationCredential credentials =
         (IamX509AuthenticationCredential) token.getCredentials();
 
-    LOG.debug("Loading IAM account for X.509 certificate with subject '{}' and issuer '{}'",
-        sanitizeForLogging(credentials.getSubject()),
-        sanitizeForLogging(credentials.getIssuer()));
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("Loading IAM account for X.509 certificate with subject '{}' and issuer '{}'",
+          sanitizeForLogging(credentials.getSubject()),
+          sanitizeForLogging(credentials.getIssuer()));
+    }
 
     Optional<IamX509Certificate> cert = x509CertRepository
       .findBySubjectDnAndIssuerDn(sanitizeForLogging(credentials.getSubject()),
@@ -79,10 +81,12 @@ public class IamX509AuthenticationUserDetailService
 
       IamAccount account = cert.get().getAccount();
 
-      LOG.debug(
-          "Found IAM account {} linked to X.509 certificate with subject '{}' and issuer '{}'",
-          account.getUuid(), sanitizeForLogging(cert.get().getSubjectDn()),
-          sanitizeForLogging(cert.get().getIssuerDn()));
+      if (LOG.isDebugEnabled()) {
+        LOG.debug(
+            "Found IAM account {} linked to X.509 certificate with subject '{}' and issuer '{}'",
+            account.getUuid(), sanitizeForLogging(cert.get().getSubjectDn()),
+            sanitizeForLogging(cert.get().getIssuerDn()));
+      }
       return buildUserFromIamAccount(account);
 
     }

@@ -155,7 +155,9 @@ public class RegistrationApiController {
       model.addAttribute("verificationSuccess", true);
       SecurityContextHolder.clearContext();
     } catch (ScimResourceNotFoundException e) {
-      LOG.warn("Registration activation failed: {}", sanitizeForLogging(e.getMessage()));
+      if (LOG.isWarnEnabled()) {
+        LOG.warn("Registration activation failed: {}", sanitizeForLogging(e.getMessage()));
+      }
       String message = "Activation failed: " + e.getMessage();
       model.addAttribute("verificationMessage", message);
       model.addAttribute("verificationFailure", true);

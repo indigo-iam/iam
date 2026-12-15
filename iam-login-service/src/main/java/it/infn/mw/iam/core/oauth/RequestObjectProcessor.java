@@ -69,8 +69,10 @@ public class RequestObjectProcessor {
       JWT jwt = parseAndValidateJwt(jwtString, request);
       applyClaims(jwt.getJWTClaimsSet(), request);
     } catch (ParseException e) {
-      LOG.error("ParseException while parsing request object: {}",
-          sanitizeForLogging(e.getMessage()));
+      if (LOG.isErrorEnabled()) {
+        LOG.error("ParseException while parsing request object: {}",
+            sanitizeForLogging(e.getMessage()));
+      }
     }
   }
 
