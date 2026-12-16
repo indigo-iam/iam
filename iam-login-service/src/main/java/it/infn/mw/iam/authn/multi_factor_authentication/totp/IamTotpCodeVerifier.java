@@ -35,7 +35,7 @@ public class IamTotpCodeVerifier {
 
   public boolean isValidCode(String secret, String code) {
     if (secret == null || !secret.matches("[A-Za-z2-7]+={0,6}") || code == null
-        || !code.matches("[0-9]{6}")) {
+        || !code.matches("\\d{6}")) {
       return false;
     }
     long step = Math.floorDiv(clock.instant().getEpochSecond(), 30);

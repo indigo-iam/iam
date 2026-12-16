@@ -64,8 +64,9 @@ class FirstTimeMfaEnrollmentIntegrationTests extends TokenGetterUtils {
   public static final String AUTHORIZE_URL = "http://localhost/authorize";
   public static final String SCOPE = "openid profile";
 
-  private String generateCurrentTotp(String secret) throws Exception {
-    return IamTotpCodeVerifier.generateCode(secret, Math.floorDiv(Instant.now().getEpochSecond(), 30));
+  private String generateCurrentTotp(String secret) {
+    return IamTotpCodeVerifier.generateCode(secret,
+        Math.floorDiv(Instant.now().getEpochSecond(), 30));
   }
 
   @Test

@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
@@ -46,13 +45,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 
-import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpQrGenerator;
-import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpSecretGenerator;
-import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpCodeVerifier;
 import it.infn.mw.iam.api.account.multi_factor_authentication.DefaultIamTotpMfaService;
 import it.infn.mw.iam.api.account.multi_factor_authentication.IamTotpMfaService;
 import it.infn.mw.iam.audit.events.account.multi_factor_authentication.AuthenticatorAppDisabledEvent;
 import it.infn.mw.iam.audit.events.account.multi_factor_authentication.AuthenticatorAppEnabledEvent;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpCodeVerifier;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpQrGenerator;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpSecretGenerator;
 import it.infn.mw.iam.config.IamProperties;
 import it.infn.mw.iam.config.mfa.IamTotpMfaProperties;
 import it.infn.mw.iam.core.user.IamAccountService;
@@ -85,7 +84,7 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
 
   @Mock
   private IamTotpMfaProperties iamTotpMfaProperties;
-  
+
   @Mock
   private IamTotpQrGenerator qrGenerator;
 
@@ -112,8 +111,9 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
     lenient().when(secretGenerator.generate()).thenReturn("test_secret");
     lenient().when(codeVerifier.isValidCode(anyString(), anyString())).thenReturn(true);
 
-    service = new DefaultIamTotpMfaService(clock, iamAccountService, totpRepository, secretGenerator,
-        codeVerifier, eventPublisher, iamTotpMfaProperties, qrGenerator, iamProperties);
+    service =
+        new DefaultIamTotpMfaService(clock, iamAccountService, totpRepository, secretGenerator,
+            codeVerifier, eventPublisher, iamTotpMfaProperties, qrGenerator, iamProperties);
   }
 
   @Test
@@ -299,7 +299,7 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
 
   @Test
   void generateQRCodeFromSecretSuccess() throws Exception {
-    
+
     String secret = "JBSWY3DPEHPK3PXP";
     String username = "alice@example.com";
     byte[] pngBytes = "PNG_IMAGE_BYTES".getBytes(StandardCharsets.UTF_8);
@@ -307,7 +307,7 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
     when(iamProperties.getOrganisation()).thenReturn(organisation);
     when(organisation.getName()).thenReturn("Test Corp");
 
-    
+
     String dataUri = service.generateQRCodeFromSecret(secret, username);
 
     verify(qrGenerator).generate(secret, username, "INDIGO IAM - Test Corp");
