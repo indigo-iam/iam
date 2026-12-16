@@ -15,6 +15,7 @@
  */
 package it.infn.mw.iam.api.translation_rule;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -126,35 +127,27 @@ public class DefaultTranslationRuleService implements TranslationRuleService {
       throw new InvalidTranslationRuleError(
           "Invalid translation rule: ruleConfig must be a JSON object");
     }
-    try {
-      switch (TranslationOperation.valueOf(operation)) {
-        case MAP_VALUES:
-          validateMapValues(config);
-          break;
-        case FILTER_VALUES:
-          validateFilterValues(config);
-          break;
-        default:
-          // Future operations are validated by their own handler at execution time.
-          break;
-      }
-    } catch (InvalidTranslationRuleError e) {
-      throw e;
-    } catch (Exception e) {
-      throw new InvalidTranslationRuleError(
-          "Invalid ruleConfig for " + operation + ": " + e.getMessage());
+
+    switch (TranslationOperation.valueOf(operation)) {
+      case MAP_VALUES:
+        validateMapValues(config);
+        break;
+      case FILTER_VALUES:
+        validateFilterValues(config);
+        break;
+      default:
+        // Future operations are validated by their own handler at execution time.
+        break;
     }
   }
 
   private void validateMapValues(JsonNode config) {
     String sourceClaim = requiredClaim(config, "source", "claim");
-    String targetClaim = requiredClaim(config, "target", "claim");
 
     // Reuse the engine's claim validation: protected claims (and, for value transformation,
     // the aud claim) are rejected at write time instead of failing at runtime.
     try {
       ProtectedClaimUtils.validateModifiable(sourceClaim);
-      ProtectedClaimUtils.validateSupportedForValueTransformation(targetClaim);
     } catch (TranslationException e) {
       throw new InvalidTranslationRuleError(e.getMessage());
     }
@@ -164,12 +157,31 @@ public class DefaultTranslationRuleService implements TranslationRuleService {
       throw new InvalidTranslationRuleError(
           "Invalid ruleConfig for MAP_VALUES: source.values must be a JSON object");
     }
+
+    List<String> problems = new ArrayList<>();
+
     values.fields().forEachRemaining(entry -> {
-      if (!entry.getValue().isArray()) {
-        throw new InvalidTranslationRuleError(
-            "Invalid ruleConfig for MAP_VALUES: mapping values must be JSON arrays");
+      String mappedKey = entry.getKey();
+      JsonNode replacements = entry.getValue();
+
+      if (!replacements.isArray()) {
+        problems.add(
+            String.format("source.values['%s']: mapping values must be a JSON array", mappedKey));
+        return;
       }
+
+      replacements.forEach(replacement -> {
+        if (!replacement.isTextual()) {
+          problems.add(
+              String.format("source.values['%s']: replacement values must be Strings", mappedKey));
+        }
+      });
     });
+
+    if (!problems.isEmpty()) {
+      throw new InvalidTranslationRuleError(
+          "Invalid ruleConfig for MAP_VALUES: " + String.join("; ", problems));
+    }
   }
 
   private void validateFilterValues(JsonNode config) {
@@ -184,6 +196,19 @@ public class DefaultTranslationRuleService implements TranslationRuleService {
     if (!values.isArray()) {
       throw new InvalidTranslationRuleError(
           "Invalid ruleConfig for FILTER_VALUES: source.values must be a JSON array");
+    }
+
+    List<String> problems = new ArrayList<>();
+
+    values.forEach(value -> {
+      if (!value.isTextual()) {
+        problems.add("source.values must contain only Strings");
+      }
+    });
+
+    if (!problems.isEmpty()) {
+      throw new InvalidTranslationRuleError(
+          "Invalid ruleConfig for FILTER_VALUES: " + String.join("; ", problems));
     }
   }
 

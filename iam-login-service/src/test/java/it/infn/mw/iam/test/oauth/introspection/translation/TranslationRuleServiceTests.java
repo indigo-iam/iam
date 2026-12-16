@@ -84,8 +84,7 @@ class TranslationRuleServiceTests {
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(10);
     dto.setRuleConfig(new ObjectMapper()
-      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":[\"new-group\"]}},"
-          + "\"target\":{\"claim\":\"local_groups\"}}"));
+      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":[\"new-group\"]}}}"));
     return dto;
   }
 
@@ -166,25 +165,43 @@ class TranslationRuleServiceTests {
   }
 
   @Test
-  void testCreateInvalidConfigRejected() throws Exception {
+  void testCreateMapValuesNonStringReplacementRejected() throws Exception {
     TranslationRuleDTO dto = validDto();
-    dto.setRuleConfig(new ObjectMapper()
-      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}}}"));
+    dto.setRuleConfig(new ObjectMapper().readTree(
+        "{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":[\"new-group\",42]}}}"));
 
     InvalidTranslationRuleError e =
         assertThrows(InvalidTranslationRuleError.class, () -> service.createRule(dto));
-    assertTrue(e.getMessage().startsWith("Invalid ruleConfig"));
+    assertTrue(e.getMessage().startsWith("Invalid ruleConfig for MAP_VALUES"));
+    assertTrue(e.getMessage().contains("replacement values must be Strings"));
+    assertTrue(e.getMessage().contains("old-group"));
   }
 
   @Test
-  void testCreateProtectedTargetRejected() throws Exception {
+  void testCreateMapValuesNonArrayMappingRejected() throws Exception {
     TranslationRuleDTO dto = validDto();
-    dto.setRuleConfig(new ObjectMapper().readTree(
-        "{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}},\"target\":{\"claim\":\"jti\"}}"));
+    dto.setRuleConfig(new ObjectMapper()
+      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":\"new-group\"}}}"));
 
     InvalidTranslationRuleError e =
         assertThrows(InvalidTranslationRuleError.class, () -> service.createRule(dto));
-    assertTrue(e.getMessage().startsWith("Claim cannot be modified"));
+    assertTrue(e.getMessage().startsWith("Invalid ruleConfig for MAP_VALUES"));
+    assertTrue(e.getMessage().contains("mapping values must be a JSON array"));
+  }
+
+  @Test
+  void testCreateFilterValuesNonStringElementRejected() throws Exception {
+    TranslationRuleDTO dto = new TranslationRuleDTO();
+    dto.setResourceServerId("protected-resource");
+    dto.setOperation("FILTER_VALUES");
+    dto.setExecutionOrder(20);
+    dto.setRuleConfig(
+        new ObjectMapper().readTree("{\"source\":{\"claim\":\"roles\",\"values\":[\"user\",42]}}"));
+
+    InvalidTranslationRuleError e =
+        assertThrows(InvalidTranslationRuleError.class, () -> service.createRule(dto));
+    assertTrue(e.getMessage().startsWith("Invalid ruleConfig for FILTER_VALUES"));
+    assertTrue(e.getMessage().contains("only Strings"));
   }
 
   @Test

@@ -81,8 +81,7 @@ class TranslationRuleApiIntegrationTests {
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(order);
     dto.setRuleConfig(mapper
-      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":[\"new-group\"]}},"
-          + "\"target\":{\"claim\":\"local_groups\"}}"));
+      .readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"old-group\":[\"new-group\"]}}}"));
     return mapper.writeValueAsString(dto);
   }
 
@@ -147,7 +146,6 @@ class TranslationRuleApiIntegrationTests {
       .andExpect(jsonPath("$[0].operation").value(equalTo("MAP_VALUES")))
       .andExpect(jsonPath("$[0].resourceServerId").value(equalTo("rs")))
       .andExpect(jsonPath("$[0].executionOrder").value(equalTo(10)))
-      .andExpect(jsonPath("$[0].ruleConfig.target.claim").value(equalTo("local_groups")))
       // ISO-8601 local date-time, rendered in the server's zone (e.g. +01:00, or Z for UTC).
       .andExpect(jsonPath("$[0].createdAt").value(matchesPattern(
           "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}(Z|[+-]\\d{2}:\\d{2})")));
@@ -169,8 +167,8 @@ class TranslationRuleApiIntegrationTests {
     dto.setResourceServerId("rs");
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(20);
-    dto.setRuleConfig(mapper.readTree(
-        "{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}},\"target\":{\"claim\":\"local_groups\"}}"));
+    dto.setRuleConfig(
+        mapper.readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}}}"));
 
     mvc
       .perform(put(URL + "/" + id).with(csrf().asHeader())
@@ -233,9 +231,9 @@ class TranslationRuleApiIntegrationTests {
     dto.setResourceServerId("rs");
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(10);
-    // Missing target.claim
+    // Invalid source claim
     dto.setRuleConfig(
-        mapper.readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}}}"));
+        mapper.readTree("{\"src\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}}}"));
 
     mvc
       .perform(post(URL).with(csrf().asHeader())
@@ -248,13 +246,13 @@ class TranslationRuleApiIntegrationTests {
   @Test
   @WithMockOAuthUser(user = "admin", authorities = {"ROLE_USER", "ROLE_ADMIN"},
       scopes = "iam:admin.write")
-  void createRuleTargetingProtectedClaimIsRejected() throws Exception {
+  void createRuleWithSourceProtectedClaimIsRejected() throws Exception {
     TranslationRuleDTO dto = new TranslationRuleDTO();
     dto.setResourceServerId("rs");
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(10);
-    dto.setRuleConfig(mapper.readTree(
-        "{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}},\"target\":{\"claim\":\"jti\"}}"));
+    dto.setRuleConfig(
+        mapper.readTree("{\"source\":{\"claim\":\"jti\",\"values\":{\"a\":[\"b\"]}}}"));
 
     mvc
       .perform(post(URL).with(csrf().asHeader())
@@ -271,8 +269,8 @@ class TranslationRuleApiIntegrationTests {
     TranslationRuleDTO dto = new TranslationRuleDTO();
     dto.setOperation("MAP_VALUES");
     dto.setExecutionOrder(10);
-    dto.setRuleConfig(mapper.readTree(
-        "{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}},\"target\":{\"claim\":\"local_groups\"}}"));
+    dto.setRuleConfig(
+        mapper.readTree("{\"source\":{\"claim\":\"groups\",\"values\":{\"a\":[\"b\"]}}}"));
 
     mvc
       .perform(post(URL).with(csrf().asHeader())
