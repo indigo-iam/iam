@@ -31,7 +31,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.client.RestTemplate;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import it.infn.mw.iam.authn.oidc.OIDCProviderMetadata;
 import it.infn.mw.iam.authn.oidc.PendingOIDCAuthenticationToken;
@@ -44,9 +43,6 @@ class UserInfoFetcherTests {
 
   @Mock
   private RestTemplateFactory restTemplateFactory;
-
-  @Mock
-  private ObjectMapper objectMapper;
 
   @Mock
   private RestTemplate restTemplate;
@@ -63,7 +59,7 @@ class UserInfoFetcherTests {
   @BeforeEach
   void setup() {
 
-    userInfoFetcher = new UserInfoFetcher(restTemplateFactory, objectMapper);
+    userInfoFetcher = new UserInfoFetcher(restTemplateFactory);
   }
 
   @Test

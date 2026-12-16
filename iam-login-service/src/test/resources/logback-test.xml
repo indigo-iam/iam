@@ -26,6 +26,7 @@
     <appender-ref ref="CONSOLE" />
   </root>
 
+  <logger name="it.infn.mw.iam" level="${IAM_TEST_LOG_LEVEL:-INFO}" />
   <logger name="org.springframework" level="WARN" />
   <logger name="org.springframework.test.web.servlet.result" level="INFO" />
   <logger name="org.flywaydb" level="WARN" />

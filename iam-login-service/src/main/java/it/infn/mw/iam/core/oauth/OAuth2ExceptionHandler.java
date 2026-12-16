@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -43,10 +45,12 @@ public class OAuth2ExceptionHandler {
   public ResponseEntity<OAuth2Exception> handleException(OAuth2Exception exception)
       throws Exception {
 
-    log.info(
-        "Handling OAuth2 error: type={}, message={}",
-        exception.getClass().getSimpleName(),
-        exception.getMessage());
+    if (log.isInfoEnabled()) {
+      log.info(
+          "Handling OAuth2 error: type={}, message={}",
+          exception.getClass().getSimpleName(),
+          sanitizeForLogging(exception.getMessage()));
+    }
 
     return exceptionTranslator.translate(exception);
   }
