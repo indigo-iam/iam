@@ -94,8 +94,9 @@ public class IamIntrospectionService implements IntrospectionService {
 
     Objects.requireNonNull(tokenValue, "Unexpected null tokenValue");
 
-    IntrospectionResponse response = null;
-    TokenInfo info = null;
+    IntrospectionResponse response;
+    TokenInfo info;
+
     try {
 
       info = getTokenInfo(tokenValue, tokenTypeHint);
@@ -108,6 +109,7 @@ public class IamIntrospectionService implements IntrospectionService {
             .orElseThrow(() -> new InvalidTokenException("Invalid refresh token: token not found"));
           response = introspectRefreshToken(authenticatedClient, rt, info);
           break;
+
         case ACCESS_TOKEN:
         default:
           String issuer = info.claims.getIssuer();
@@ -117,53 +119,46 @@ public class IamIntrospectionService implements IntrospectionService {
                 (OAuth2AccessTokenEntity) tokenService.readAccessToken(tokenValue);
             response = introspectAccessToken(authenticatedClient, at, info);
           } else {
-            OAuth2AuthenticatedPrincipal introspectionResult = introspector.introspect(tokenValue);
-
-            if (LOG.isInfoEnabled()) {
-              LOG.info("Introspection result for token issued by {}: active={}",
-                  sanitizeForLogging(issuer), introspectionResult.getAttribute("active"));
-            }
-
-            response = convertIntrospectionResponse(introspectionResult);
+            response = introspectExternalToken(tokenValue, issuer);
           }
           break;
       }
 
     } catch (UnauthorizedClientException e) {
-
-      if (LOG.isInfoEnabled()) {
-        LOG.info("Failed introspection of token, caller={}, client validation error: {}",
-            getCaller(auth), sanitizeForLogging(e.getMessage()));
-      }
-      return IntrospectionResponse.inactive();
-
+      return introspectionFailure(auth, "client validation error", e);
     } catch (InvalidTokenException | InvalidGrantException e) {
-
-      if (LOG.isInfoEnabled()) {
-        LOG.info("Failed introspection of token, caller={}, invalid token value: {}", getCaller(auth),
-            sanitizeForLogging(e.getMessage()));
-      }
-      return IntrospectionResponse.inactive();
-
+      return introspectionFailure(auth, "invalid token value", e);
     } catch (ParseException e) {
-
-      if (LOG.isInfoEnabled()) {
-        LOG.info("Failed introspection of token, caller={}, malformed token: {}", getCaller(auth),
-            sanitizeForLogging(e.getMessage()));
-      }
-      return IntrospectionResponse.inactive();
-
+      return introspectionFailure(auth, "malformed token", e);
     } catch (RestClientException e) {
-
-      if (LOG.isInfoEnabled()) {
-        LOG.info("Failed introspection of token, caller={}, discovery failed: {}", getCaller(auth),
-            sanitizeForLogging(e.getMessage()));
-      }
-      return IntrospectionResponse.inactive();
+      return introspectionFailure(auth, "discovery failed", e);
     }
 
     eventPublisher.publishEvent(new IntrospectionEvent(this, info.jti, info.tokenType, response));
     return response;
+  }
+
+  private IntrospectionResponse introspectionFailure(Authentication auth, String reason,
+      Exception e) {
+
+    if (LOG.isInfoEnabled()) {
+      LOG.info("Failed introspection of token, caller={}, {}: {}", getCaller(auth), reason,
+          sanitizeForLogging(e.getMessage()));
+    }
+
+    return IntrospectionResponse.inactive();
+  }
+
+  private IntrospectionResponse introspectExternalToken(String tokenValue, String issuer) {
+
+    OAuth2AuthenticatedPrincipal introspectionResult = introspector.introspect(tokenValue);
+
+    if (LOG.isInfoEnabled()) {
+      LOG.info("Introspection result for token issued by {}: active={}", sanitizeForLogging(issuer),
+          introspectionResult.getAttribute("active"));
+    }
+
+    return convertIntrospectionResponse(introspectionResult);
   }
 
   private TokenInfo getTokenInfo(String tokenValue, TokenTypeHint tokenTypeHint)

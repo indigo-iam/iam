@@ -55,8 +55,6 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
 
     Optional<IamAup> aup = aupRepo.findDefaultAup();
 
-    Date now = Date.from(clock.instant());
-
     if (!aup.isPresent()) {
       if (LOG.isDebugEnabled()) {
         LOG.debug("AUP signature not needed for account '{}': AUP is not defined",
@@ -83,37 +81,39 @@ public class DefaultAupSignatureCheckService implements AUPSignatureCheckService
 
     Date signatureTime = account.getAupSignature().getSignatureTime();
     Date aupLastModifiedTime = aup.get().getLastUpdateTime();
-    Long signatureValidityInDays = aup.get().getSignatureValidityInDays();
 
-    if (signatureTime.compareTo(aupLastModifiedTime) > 0) {
-
-      if (signatureValidityInDays > 0) {
-
-        Date signatureValidTime = Date.from(signatureTime.toInstant().plus(Duration.ofDays(signatureValidityInDays)));
-
-        // The signature was on the last version of the AUP
-        boolean signatureNeeded = now.compareTo(signatureValidTime) > 0;
-        String signatureNeededString = (signatureNeeded ? "needed" : "not needed");
-        if (LOG.isDebugEnabled()) {
-          LOG.debug(
-              "AUP signature {} for account '{}': Now '{}' AUP signature time '{}', AUP signature end of validity '{}'",
-              signatureNeededString, sanitizeForLogging(account.getUsername()), now, signatureTime,
-              signatureValidTime);
-        }
-        return signatureNeeded;
+    if (signatureTime.compareTo(aupLastModifiedTime) <= 0) {
+      if (LOG.isDebugEnabled()) {
+        LOG.debug(
+            "AUP signature needed for account '{}': AUP signature time '{}', AUP last modified time '{}'",
+            sanitizeForLogging(account.getUsername()), signatureTime, aupLastModifiedTime);
       }
+      return true;
+    }
 
+    return isSignatureExpired(account, signatureTime, aup.get().getSignatureValidityInDays());
+  }
+
+  private boolean isSignatureExpired(IamAccount account, Date signatureTime,
+      Long signatureValidityInDays) {
+
+    if (signatureValidityInDays <= 0) {
       return false;
     }
 
-    // The signature is needed anyway since it was done before the last changes to the AUP
+    Date signatureValidTime =
+        Date.from(signatureTime.toInstant().plus(Duration.ofDays(signatureValidityInDays)));
+    Date now = Date.from(clock.instant());
+    boolean expired = now.compareTo(signatureValidTime) > 0;
+
     if (LOG.isDebugEnabled()) {
       LOG.debug(
-          "AUP signature needed for account '{}': AUP signature time '{}', AUP last modified time '{}'",
-          sanitizeForLogging(account.getUsername()), signatureTime, aupLastModifiedTime);
+          "AUP signature {} for account '{}': Now '{}' AUP signature time '{}', AUP signature end of validity '{}'",
+          expired ? "needed" : "not needed", sanitizeForLogging(account.getUsername()), now,
+          signatureTime, signatureValidTime);
     }
 
-    return true;
+    return expired;
   }
 
 }

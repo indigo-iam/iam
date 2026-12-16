@@ -141,36 +141,44 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
   @Cacheable(value = SIGNATURE_VALIDATION_CACHE)
   public boolean validateSignature(SignedJWT signedJwt) {
 
-    Optional<JWSVerifier> verifier =
-        Optional.ofNullable(verifiers.get(signedJwt.getHeader().getKeyID()));
+    String keyId = signedJwt.getHeader().getKeyID();
+    JWSVerifier verifier = verifiers.get(keyId);
 
-    if (verifier.isPresent()) {
+    if (verifier != null) {
       try {
-        return signedJwt.verify(verifier.get());
+        return signedJwt.verify(verifier);
       } catch (JOSEException e) {
         if (LOG.isWarnEnabled()) {
           LOG.warn(SIGNATURE_VERIFICATION_ERROR_MSG, sanitizeForLogging(e.getMessage()));
         }
       }
-    } else {
-      /* RFC 7517 states that kid is optional */
-      for (JWSVerifier v : verifiers.values()) {
-        try {
-          if (signedJwt.verify(v)) {
-            return true;
-          }
-        } catch (JOSEException e) {
-          if (LOG.isErrorEnabled()) {
-            LOG.error("Failed to validate signature with {} error message: {}", v,
-                sanitizeForLogging(e.getMessage()));
-          }
+    } else if (verifyWithAnyKey(signedJwt)) {
+      return true;
+    }
+
+    if (LOG.isWarnEnabled()) {
+      LOG.warn(VERIFIER_NOT_FOUND_MSG, sanitizeForLogging(keyId));
+    }
+
+    return false;
+  }
+
+  private boolean verifyWithAnyKey(SignedJWT signedJwt) {
+
+    // RFC 7517 states that kid is optional
+    for (JWSVerifier verifier : verifiers.values()) {
+      try {
+        if (signedJwt.verify(verifier)) {
+          return true;
+        }
+      } catch (JOSEException e) {
+        if (LOG.isErrorEnabled()) {
+          LOG.error("Failed to validate signature with {} error message: {}", verifier,
+              sanitizeForLogging(e.getMessage()));
         }
       }
     }
-    if (LOG.isWarnEnabled()) {
-      LOG.warn(VERIFIER_NOT_FOUND_MSG,
-          sanitizeForLogging(signedJwt.getHeader().getKeyID()));
-    }
+
     return false;
   }
 

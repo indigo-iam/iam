@@ -109,13 +109,11 @@ public class IamVOMSAttributeResolver implements AttributeResolver {
     }
   }
 
-
   protected void issueCompulsoryGroupFqan(VOMSRequestContext context, IamGroup g) {
     final String fqan = "/" + g.getName();
-    if (context.getResponse().getIssuedFQANs().add(fqanEncoding.encodeFQAN(fqan))) {
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("Issued compulsory fqan: {}", sanitizeForLogging(String.valueOf(fqan)));
-      }
+    if (context.getResponse().getIssuedFQANs().add(fqanEncoding.encodeFQAN(fqan))
+        && LOG.isDebugEnabled()) {
+      LOG.debug("Issued compulsory fqan: {}", sanitizeForLogging(String.valueOf(fqan)));
     }
   }
 

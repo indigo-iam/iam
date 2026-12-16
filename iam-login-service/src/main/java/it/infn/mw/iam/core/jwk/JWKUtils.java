@@ -96,11 +96,9 @@ public class JWKUtils {
       PrivateKey privateKey = RSAKeyUtils.toRSAPrivateKey(rsaJwk);
       int keyBitLength = RSAKeyUtils.keyBitLength(privateKey);
       
-      if (keyBitLength > 0 && keyBitLength < MIN_KEY_SIZE_BITS) {
-        if (LOG.isWarnEnabled()) {
-          LOG.warn(INVALID_KEY_SIZE_MSG, sanitizeForLogging(jwk.getKeyID()), keyBitLength,
-              MIN_SIZE_KEY_BITS);
-        }
+      if (keyBitLength > 0 && keyBitLength < MIN_KEY_SIZE_BITS && LOG.isWarnEnabled()) {
+        LOG.warn(INVALID_KEY_SIZE_MSG, sanitizeForLogging(jwk.getKeyID()), keyBitLength,
+            MIN_SIZE_KEY_BITS);
       }
 
       signer = new RSASSASigner(privateKey,

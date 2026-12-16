@@ -17,8 +17,6 @@ package it.infn.mw.iam.authn;
 
 import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
 
-import java.util.Optional;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -49,45 +47,53 @@ public class ClientBasicAuthenticationProvider implements AuthenticationProvider
   @Override
   public Authentication authenticate(Authentication authentication) throws AuthenticationException {
 
-    Optional<ClientDetailsEntity> client =
-        clientService.findClientByClientId(authentication.getName());
+    ClientDetailsEntity client =
+        clientService.findClientByClientId(authentication.getName()).orElseThrow(() -> {
+          if (LOG.isDebugEnabled()) {
+            LOG.debug("Client with id {} was not found",
+                sanitizeForLogging(authentication.getName()));
+          }
+          return new BadCredentialsException("Bad client credentials");
+        });
 
-    if (client.isEmpty()) {
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("Client with id {} was not found", sanitizeForLogging(authentication.getName()));
-      }
-      throw new BadCredentialsException("Bad client credentials");
-    }
-
-    ClientAuthMethod tokenAuthnMethod = client.get().getTokenEndpointAuthMethod();
+    ClientAuthMethod tokenAuthnMethod = client.getTokenEndpointAuthMethod();
 
     if (tokenAuthnMethod == ClientAuthMethod.NONE) {
-      if (client.get().getClientSecret() != null) {
-
-        if (LOG.isDebugEnabled()) {
-          LOG.debug("Public client with id {} has a not-null secret", sanitizeForLogging(client.get().getClientId()));
-        }
-        throw new AuthenticationServiceException("Public client requires no secret");
-      }
-      if (authentication.getCredentials() == null
-          || "".equals(String.valueOf(authentication.getCredentials()))) {
-        return new UsernamePasswordAuthenticationToken(client.get().getClientId(), null,
-            client.get().getAuthorities());
-      }
-      throw new AuthenticationServiceException("Public client requires no secret");
+      return authenticatePublicClient(client, authentication);
     }
 
-    if (!(tokenAuthnMethod == ClientAuthMethod.SECRET_BASIC
-        || tokenAuthnMethod == ClientAuthMethod.SECRET_POST)) {
+    if (tokenAuthnMethod != ClientAuthMethod.SECRET_BASIC
+        && tokenAuthnMethod != ClientAuthMethod.SECRET_POST) {
 
       if (LOG.isDebugEnabled()) {
         LOG.debug("Client with id {} does not support basic authentication",
-            sanitizeForLogging(client.get().getClientId()));
+            sanitizeForLogging(client.getClientId()));
       }
       throw new AuthenticationServiceException("Client does not support basic authentication");
     }
 
     return delegate.authenticate(authentication);
+  }
+
+  private Authentication authenticatePublicClient(ClientDetailsEntity client,
+      Authentication authentication) {
+
+    if (client.getClientSecret() != null) {
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Public client with id {} has a not-null secret",
+            sanitizeForLogging(client.getClientId()));
+      }
+      throw new AuthenticationServiceException("Public client requires no secret");
+    }
+
+    Object credentials = authentication.getCredentials();
+
+    if (credentials == null || "".equals(String.valueOf(credentials))) {
+      return new UsernamePasswordAuthenticationToken(client.getClientId(), null,
+          client.getAuthorities());
+    }
+
+    throw new AuthenticationServiceException("Public client requires no secret");
   }
 
   @Override
