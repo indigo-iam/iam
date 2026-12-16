@@ -34,7 +34,6 @@ import it.infn.mw.iam.core.oauth.scope.IamSystemScopeService;
 import it.infn.mw.iam.core.oauth.scope.matchers.DefaultScopeMatcherRegistry;
 import it.infn.mw.iam.core.web.wellknown.IamWellKnownInfoProvider;
 import it.infn.mw.iam.api.client.service.DefaultClientService;
-import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 
 @Configuration
 public class CacheConfig {
@@ -94,13 +93,6 @@ public class CacheConfig {
             .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
             .build());
 
-    // Refresh tokens cache
-    cacheManager.registerCustomCache(
-        CachedRefreshTokenStore.CACHE_NAME, 
-        Caffeine.newBuilder()
-            .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-            .build());
 
     /* Access tokens by default expire in 1h */
     cacheManager.registerCustomCache(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,

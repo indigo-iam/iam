@@ -17,11 +17,11 @@ package it.infn.mw.iam.api.tokens.service;
 
 import java.util.Optional;
 
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import it.infn.mw.iam.persistence.model.OAuth2RefreshTokenEntity;
 import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
@@ -29,40 +29,54 @@ import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
 @Service
 public class CachedRefreshTokenStore {
 
-    public static final String CACHE_NAME = "RefreshTokenEntity";
+  private static final String ATTRIBUTE = CachedRefreshTokenStore.class.getName() + ".token";
 
-    private final IamOAuthRefreshTokenRepository tokenRepository;
+  private final IamOAuthRefreshTokenRepository tokenRepository;
+  private final boolean enabled;
 
-    private final CacheManager cacheManager;
+  public CachedRefreshTokenStore(IamOAuthRefreshTokenRepository tokenRepository,
+      @Value("${cache.enabled:true}") boolean enabled) {
+    this.tokenRepository = tokenRepository;
+    this.enabled = enabled;
+  }
 
-    public CachedRefreshTokenStore(
-            IamOAuthRefreshTokenRepository tokenRepository, CacheManager cacheManager) {
+  private RequestAttributes currentRequest() {
+    RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+    return enabled && attributes instanceof ServletRequestAttributes ? attributes : null;
+  }
 
-        this.tokenRepository = tokenRepository;
-        this.cacheManager = cacheManager;
+  // The token endpoint needs one entry per request. Never use a token as an attribute name.
+  public Optional<OAuth2RefreshTokenEntity> getToken(String token) {
+    RequestAttributes request = currentRequest();
+    if (request == null || token == null) {
+      return tokenRepository.findByTokenValue(token);
     }
 
-    @CacheEvict(cacheNames = CACHE_NAME, key = "#token.value")
-    public void delete(OAuth2RefreshTokenEntity token) {
-        tokenRepository.delete(token);
+    Object cached = request.getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+    if (cached instanceof OAuth2RefreshTokenEntity entity && token.equals(entity.getValue())) {
+      return Optional.of(entity);
     }
 
-    @CacheEvict(cacheNames = CACHE_NAME, key = "#token.value")
-    public OAuth2RefreshTokenEntity save(OAuth2RefreshTokenEntity token) {
-        return tokenRepository.save(token);
+    Optional<OAuth2RefreshTokenEntity> result = tokenRepository.findByTokenValue(token);
+    result.ifPresent(entity ->
+        request.setAttribute(ATTRIBUTE, entity, RequestAttributes.SCOPE_REQUEST));
+    return result;
+  }
+
+  private void invalidate() {
+    RequestAttributes request = currentRequest();
+    if (request != null) {
+      request.removeAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
     }
+  }
 
-    @Cacheable(cacheNames = CACHE_NAME, key = "#token", unless = "#result == null")
-    public Optional<OAuth2RefreshTokenEntity> getToken(String token) {
-        return tokenRepository.findByTokenValue(token);
-    }
+  public void delete(OAuth2RefreshTokenEntity token) {
+    invalidate();
+    tokenRepository.delete(token);
+  }
 
-    public void evictAll(Iterable<OAuth2RefreshTokenEntity> tokens) {
-        Cache cache = cacheManager.getCache(CACHE_NAME);
-
-        if (cache != null) {
-            tokens.forEach(token -> cache.evictIfPresent(token.getValue()));
-        }
-    }
-
+  public OAuth2RefreshTokenEntity save(OAuth2RefreshTokenEntity token) {
+    invalidate();
+    return tokenRepository.save(token);
+  }
 }

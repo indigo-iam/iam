@@ -15,253 +15,101 @@
  */
 package it.infn.mw.iam.test.service;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import org.springframework.cache.CacheManager;
+import java.util.Optional;
 
-import it.infn.mw.iam.persistence.model.OAuth2RefreshTokenEntity;
-import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
-import org.webjars.NotFoundException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
-@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
-        "cache.default-cleanup-period-secs=1" })
-@Transactional
-public class CachedRefreshTokenStoreTests {
+import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
+import it.infn.mw.iam.persistence.model.OAuth2RefreshTokenEntity;
+import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
 
-    private final String TOKEN_1 = "first-token";
-    private final String TOKEN_2 = "second-token";
+class CachedRefreshTokenStoreTests {
 
-    @Autowired
-    private CachedRefreshTokenStore refreshTokenStore;
+  private final IamOAuthRefreshTokenRepository repo = mock(IamOAuthRefreshTokenRepository.class);
+  private final CachedRefreshTokenStore store = new CachedRefreshTokenStore(repo, true);
+  private final OAuth2RefreshTokenEntity token = mock(OAuth2RefreshTokenEntity.class);
+  private RequestAttributes previous;
 
-    @Autowired
-    private CacheManager cacheManager;
+  @BeforeEach
+  void setup() {
+    previous = RequestContextHolder.getRequestAttributes();
+    when(token.getValue()).thenReturn("first");
+    when(repo.findByTokenValue("first")).thenReturn(Optional.of(token));
+    newRequest();
+  }
 
-    private void waitForCacheExpiration() {
-        long timeoutNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+  private void newRequest() {
+    RequestContextHolder.setRequestAttributes(
+        new ServletRequestAttributes(new MockHttpServletRequest()));
+  }
 
-        while (System.nanoTime() < timeoutNanos) {
-            if (cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME)
-                    .get(TOKEN_1) == null) {
-                return;
-            }
-            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
-        }
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
+  @AfterEach
+  void restoreRequest() {
+    RequestContextHolder.setRequestAttributes(previous);
+  }
+
+  @Test
+  void repeatedReadsAreLocalToOneRequest() {
+    for (int i = 0; i < 3; i++) {
+      assertSame(token, store.getToken("first").orElseThrow());
     }
+    verify(repo).findByTokenValue("first");
 
-    @BeforeEach
-    void clearCache() {
-        cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).clear();
-    }
+    newRequest();
+    when(repo.findByTokenValue("first")).thenReturn(Optional.empty());
+    assertTrue(store.getToken("first").isEmpty());
+    verify(repo, times(2)).findByTokenValue("first");
+  }
 
-    @Test
-    void getTokenPopulatesCacheTest() {
+  @Test
+  void differentValuesAreIsolatedAndMissesAreNotCached() {
+    store.getToken("first");
+    when(repo.findByTokenValue("second")).thenReturn(Optional.empty());
+    assertTrue(store.getToken("second").isEmpty());
+    assertTrue(store.getToken("second").isEmpty());
+    verify(repo, times(2)).findByTokenValue("second");
+  }
 
-        // Checking that token 1 isn't in the cache
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
+  @Test
+  void writesInvalidateTheCurrentRequest() {
+    store.getToken("first");
+    store.save(token);
+    verify(repo).save(token);
+    store.getToken("first");
+    verify(repo, times(2)).findByTokenValue("first");
+    store.delete(token);
+    verify(repo).delete(token);
+    when(repo.findByTokenValue("first")).thenReturn(Optional.empty());
+    assertTrue(store.getToken("first").isEmpty());
+    verify(repo, times(3)).findByTokenValue("first");
+  }
 
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
+  @Test
+  void noRequestBypassesCache() {
+    RequestContextHolder.resetRequestAttributes();
+    store.getToken("first");
+    store.getToken("first");
+    verify(repo, times(2)).findByTokenValue("first");
+  }
 
-        // Then populating the cache with token 1
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-
-        // Confirming token 1 is in the cache
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-    }
-
-    @Test
-    void saveTokenEvictsCacheTest() {
-
-        // Checking that token 1 isn't in the cache
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Then populating the cache with token 1
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-
-        // Confirming token 1 is in the cache
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Evicting token 1 by saving it
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-    }
-
-    @Test
-    void cachedTokenExpiresTest() {
-        // Checking that token 1 isn't in the cache
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Then populating the cache with token 1
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-
-        waitForCacheExpiration();
-
-        // Confirming token 1 has been evicted
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-    }
-
-    @Test
-    void evictAllTest() {
-
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Creating Token 2 and saving it
-        OAuth2RefreshTokenEntity refreshToken2 = new OAuth2RefreshTokenEntity();
-        refreshToken2.setValue(TOKEN_2);
-        refreshTokenStore.save(refreshToken2);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Fetching both tokens to put them in the cache
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        refreshToken2 = refreshTokenStore.getToken(TOKEN_2)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-        assertEquals(TOKEN_2, refreshToken2.getValue());
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Evicting all tokens
-        List<OAuth2RefreshTokenEntity> tokens = Arrays.asList(refreshToken1, refreshToken2);
-        refreshTokenStore.evictAll(tokens);
-
-        // Confirming both tokens are evicted
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-    }
-
-    @Test
-    void deleteEvictsTest() {
-
-        // Checking that token 1 isn't in the cache
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Then populating the cache with token 1
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-
-        // Confirming token 1 is in the cache
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Evicting token 1 by deleting it
-        refreshTokenStore.delete(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-    }
-
-    @Test
-    void testCachedRefreshTokenStorePopulationAndEviction() {
-
-        // Checking that the tokens aren't in the cache
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Creating Token 1 and saving it
-        OAuth2RefreshTokenEntity refreshToken1 = new OAuth2RefreshTokenEntity();
-        refreshToken1.setValue(TOKEN_1);
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Then populating the cache with token 1
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-
-        // Confirming token 1 is in the cache
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        waitForCacheExpiration();
-
-        // Confirming token 1 has been evicted
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Creating Token 2 and saving it
-        OAuth2RefreshTokenEntity refreshToken2 = new OAuth2RefreshTokenEntity();
-        refreshToken2.setValue(TOKEN_2);
-        refreshTokenStore.save(refreshToken2);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Fetching both tokens to put them in the cache
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        refreshToken2 = refreshTokenStore.getToken(TOKEN_2)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-        assertEquals(TOKEN_2, refreshToken2.getValue());
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Evicting all tokens
-        List<OAuth2RefreshTokenEntity> tokens = Arrays.asList(refreshToken1, refreshToken2);
-        refreshTokenStore.evictAll(tokens);
-
-        // Confirming both tokens are evicted
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Fetching both tokens to put them in the cache
-        refreshToken1 = refreshTokenStore.getToken(TOKEN_1)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        refreshToken2 = refreshTokenStore.getToken(TOKEN_2)
-                .orElseThrow(() -> new NotFoundException("Token should be present"));
-        assertEquals(TOKEN_1, refreshToken1.getValue());
-        assertEquals(TOKEN_2, refreshToken2.getValue());
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-        assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-
-        // Evicting token 1 by saving it
-        refreshTokenStore.save(refreshToken1);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_1));
-
-        // Evicting token 2 by deleting it
-        refreshTokenStore.delete(refreshToken2);
-        assertNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(TOKEN_2));
-    }
+  @Test
+  void disabledCacheAlwaysReadsRepository() {
+    CachedRefreshTokenStore disabled = new CachedRefreshTokenStore(repo, false);
+    disabled.getToken("first");
+    disabled.getToken("first");
+    verify(repo, times(2)).findByTokenValue("first");
+  }
 }

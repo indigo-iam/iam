@@ -46,7 +46,6 @@ import com.nimbusds.jwt.JWTParser;
 
 import it.infn.mw.iam.IamLoginService;
 import it.infn.mw.iam.api.client.service.DefaultClientService;
-import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 import it.infn.mw.iam.core.oauth.scope.IamSystemScopeService;
 import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
 import it.infn.mw.iam.persistence.repository.IamScopeRepository;
@@ -75,9 +74,6 @@ public class RefreshTokenFlowCacheTests extends OidcMockMvcTestSupport {
         private ClientDetailsService clientDetailsService;
 
         @SpyBean
-        private CachedRefreshTokenStore refreshTokenStore;
-
-        @SpyBean
         private IamClientRepository clientRepository;
 
         @SpyBean
@@ -96,7 +92,6 @@ public class RefreshTokenFlowCacheTests extends OidcMockMvcTestSupport {
         void init() {
                 cacheManager.getCache(DefaultClientService.CACHE_NAME).clear();
                 cacheManager.getCache(IamSystemScopeService.CACHE_NAME).clear();
-                cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).clear();
         }
 
         @Test
@@ -170,9 +165,6 @@ public class RefreshTokenFlowCacheTests extends OidcMockMvcTestSupport {
                 assertEquals(CLIENT_CREDENTIALS_CLIENT_ID, exchangedToken.getJWTClaimsSet().getSubject());
                 assertEquals("offline_access", exchangedToken.getJWTClaimsSet().getClaim("scope"));
 
-                // After using the refresh token it should be in the cache
-                assertNotNull(cacheManager.getCache(CachedRefreshTokenStore.CACHE_NAME).get(refreshToken));
-
                 // Verifying that each lookup is only called once
                 // Any more than 1 means that the cache is broken
                 verify(clientService, times(1))
@@ -190,9 +182,6 @@ public class RefreshTokenFlowCacheTests extends OidcMockMvcTestSupport {
 
                 verify(systemScopeService, times(1))
                                 .getAllUnSorted();
-
-                verify(refreshTokenStore, times(1))
-                                .getToken(refreshToken);
 
                 // Also verifying that someone hasn't by passed the service
                 // and just calls the repository directly
