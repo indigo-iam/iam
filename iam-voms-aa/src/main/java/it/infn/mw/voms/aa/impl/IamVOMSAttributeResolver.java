@@ -15,6 +15,8 @@
  */
 package it.infn.mw.voms.aa.impl;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static java.util.Comparator.comparing;
 
 import java.util.Set;
@@ -98,18 +100,20 @@ public class IamVOMSAttributeResolver implements AttributeResolver {
       .stream()
       .map(IamAccountGroupMembership::getGroup)
       .anyMatch(g -> groupMatchesFqan(g, fqan))) {
-      LOG.debug("Issuing fqan: {}", fqan.getFqan());
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Issuing fqan: {}", sanitizeForLogging(fqan.getFqan()));
+      }
       context.getResponse().getIssuedFQANs().add(fqanEncoding.encodeFQAN(fqan.getFqan()));
     } else {
       noSuchAttributeError(context, fqan);
     }
   }
 
-
   protected void issueCompulsoryGroupFqan(VOMSRequestContext context, IamGroup g) {
     final String fqan = "/" + g.getName();
-    if (context.getResponse().getIssuedFQANs().add(fqanEncoding.encodeFQAN(fqan))) {
-      LOG.debug("Issued compulsory fqan: {}", fqan);
+    if (context.getResponse().getIssuedFQANs().add(fqanEncoding.encodeFQAN(fqan))
+        && LOG.isDebugEnabled()) {
+      LOG.debug("Issued compulsory fqan: {}", sanitizeForLogging(String.valueOf(fqan)));
     }
   }
 
@@ -161,7 +165,9 @@ public class IamVOMSAttributeResolver implements AttributeResolver {
       attr.setValue(a.getValue());
       attr.setContext(requestContext.getVOName());
 
-      LOG.debug("Issuing generic attribute: {}", attr);
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Issuing generic attribute: {}", sanitizeForLogging(String.valueOf(attr)));
+      }
       requestContext.getResponse().getIssuedGAs().add(attr);
     }
   }

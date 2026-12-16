@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.jwk;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Maps.newHashMap;
@@ -139,28 +141,44 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
   @Cacheable(value = SIGNATURE_VALIDATION_CACHE)
   public boolean validateSignature(SignedJWT signedJwt) {
 
-    Optional<JWSVerifier> verifier =
-        Optional.ofNullable(verifiers.get(signedJwt.getHeader().getKeyID()));
+    String keyId = signedJwt.getHeader().getKeyID();
+    JWSVerifier verifier = verifiers.get(keyId);
 
-    if (verifier.isPresent()) {
+    if (verifier != null) {
       try {
-        return signedJwt.verify(verifier.get());
+        return signedJwt.verify(verifier);
       } catch (JOSEException e) {
-        LOG.warn(SIGNATURE_VERIFICATION_ERROR_MSG, e.getMessage(), e);
+        if (LOG.isWarnEnabled()) {
+          LOG.warn(SIGNATURE_VERIFICATION_ERROR_MSG, sanitizeForLogging(e.getMessage()));
+        }
       }
-    } else {
-      /* RFC 7517 states that kid is optional */
-      for (JWSVerifier v : verifiers.values()) {
-        try {
-          if (signedJwt.verify(v)) {
-            return true;
-          }
-        } catch (JOSEException e) {
-          LOG.error("Failed to validate signature with {} error message: {}", v, e.getMessage());
+    } else if (verifyWithAnyKey(signedJwt)) {
+      return true;
+    }
+
+    if (LOG.isWarnEnabled()) {
+      LOG.warn(VERIFIER_NOT_FOUND_MSG, sanitizeForLogging(keyId));
+    }
+
+    return false;
+  }
+
+  private boolean verifyWithAnyKey(SignedJWT signedJwt) {
+
+    // RFC 7517 states that kid is optional
+    for (JWSVerifier verifier : verifiers.values()) {
+      try {
+        if (signedJwt.verify(verifier)) {
+          return true;
+        }
+      } catch (JOSEException e) {
+        if (LOG.isErrorEnabled()) {
+          LOG.error("Failed to validate signature with {} error message: {}", verifier,
+              sanitizeForLogging(e.getMessage()));
         }
       }
     }
-    LOG.warn(VERIFIER_NOT_FOUND_MSG, signedJwt.getHeader().getKeyID());
+
     return false;
   }
 
@@ -168,7 +186,9 @@ public class IamJWTSigningService implements JWTSigningAndValidationService {
     try {
       jwt.sign(signer);
     } catch (JOSEException e) {
-      LOG.error(SIGNATURE_ERROR_MSG, e.getMessage(), e);
+      if (LOG.isErrorEnabled()) {
+        LOG.error(SIGNATURE_ERROR_MSG, sanitizeForLogging(e.getMessage()));
+      }
     }
   }
 
