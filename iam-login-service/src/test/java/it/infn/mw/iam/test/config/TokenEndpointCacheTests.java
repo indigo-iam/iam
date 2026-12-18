@@ -26,6 +26,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -43,16 +44,18 @@ import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
 
 class TokenEndpointCacheTests {
 
-  @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   @EnableCaching
   @EnableConfigurationProperties
   @Import({CacheConfig.class, CacheProperties.class, CachedRefreshTokenStore.class})
-  static class TestConfig {}
+  static class TestConfig {
+  }
 
-  private final ApplicationContextRunner runner = new ApplicationContextRunner()
-      .withUserConfiguration(TestConfig.class)
-      .withBean(IamOAuthRefreshTokenRepository.class, () -> mock(IamOAuthRefreshTokenRepository.class))
-      .withPropertyValues("cache.enabled=true", "cache.redis.enabled=false");
+  private final ApplicationContextRunner runner =
+      new ApplicationContextRunner().withUserConfiguration(TestConfig.class)
+        .withBean(IamOAuthRefreshTokenRepository.class,
+            () -> mock(IamOAuthRefreshTokenRepository.class))
+        .withPropertyValues("cache.enabled=true", "cache.redis.enabled=false");
 
   @Test
   void defaultKeepsExistingCachesOnly() {
@@ -66,16 +69,16 @@ class TokenEndpointCacheTests {
 
   @Test
   void globalDisableTakesPrecedence() {
-    check(runner.withPropertyValues("cache.enabled=false",
-        "cache.token-endpoint-cache-enabled=true"), false, false);
+    check(
+        runner.withPropertyValues("cache.enabled=false", "cache.token-endpoint-cache-enabled=true"),
+        false, false);
   }
 
   @Test
   void redisSelectionDoesNotCreateDynamicCaches() {
-    // Stand in for a provider that creates a cache on every unknown name.
-    check(runner.withPropertyValues("cache.redis.enabled=true",
-        "cache.token-endpoint-cache-enabled=true")
-        .withBean(CacheManager.class, () -> new ConcurrentMapCacheManager()), false, false);
+    check(runner
+      .withPropertyValues("cache.redis.enabled=true", "cache.token-endpoint-cache-enabled=true")
+      .withBean(CacheManager.class, ConcurrentMapCacheManager::new), false, false);
   }
 
   private void check(ApplicationContextRunner contextRunner, boolean enabled, boolean local) {

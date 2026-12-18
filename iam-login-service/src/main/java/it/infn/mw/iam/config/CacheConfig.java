@@ -72,55 +72,53 @@ public class CacheConfig {
     // Well-known info, single entry
     cacheManager.registerCustomCache(IamWellKnownInfoProvider.CACHE_KEY,
         Caffeine.newBuilder()
-        .maximumSize(1)
-        .expireAfterWrite(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs()))
-        .build());
-    
+          .maximumSize(1)
+          .expireAfterWrite(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs()))
+          .build());
+
     // Scopes matchers for specific clients
     cacheManager.registerCustomCache(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY,
         Caffeine.newBuilder()
-            .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-            .build());
+          .maximumSize(cacheProps.getDefaultCacheSize())
+          .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+          .build());
 
     // OIDC, few potential entries depending on amount of issuers
     cacheManager.registerCustomCache(DefaultOidcDiscoveryService.CACHE_NAME,
         Caffeine.newBuilder()
-            .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
-            .build());
+          .maximumSize(cacheProps.getDefaultCacheSize())
+          .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
+          .build());
 
     if (cacheProps.isTokenEndpointCacheEnabled()) {
       // System scopes, single entry
-      cacheManager.registerCustomCache(
-          IamSystemScopeService.CACHE_NAME,
+      cacheManager.registerCustomCache(IamSystemScopeService.CACHE_NAME,
           Caffeine.newBuilder()
-              .maximumSize(1)
-              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-              .build());
+            .maximumSize(1)
+            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .build());
 
       // Clients cache
-      cacheManager.registerCustomCache(
-          DefaultClientService.CACHE_NAME,
+      cacheManager.registerCustomCache(DefaultClientService.CACHE_NAME,
           Caffeine.newBuilder()
-              .maximumSize(cacheProps.getDefaultCacheSize())
-              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-              .build());
+            .maximumSize(cacheProps.getDefaultCacheSize())
+            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .build());
 
       // Refresh tokens cache
-      cacheManager.registerCustomCache(
-          CachedRefreshTokenStore.CACHE_NAME,
+      cacheManager.registerCustomCache(CachedRefreshTokenStore.CACHE_NAME,
           Caffeine.newBuilder()
-              .maximumSize(cacheProps.getDefaultCacheSize())
-              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-              .build());
+            .maximumSize(cacheProps.getDefaultCacheSize())
+            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .build());
     }
 
     /* Access tokens by default expire in 1h */
     cacheManager.registerCustomCache(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,
         Caffeine.newBuilder()
-        .maximumSize(cacheProps.getDefaultCacheSize())
-        .expireAfterWrite(Duration.ofSeconds(3600)).build());
+          .maximumSize(cacheProps.getDefaultCacheSize())
+          .expireAfterWrite(Duration.ofSeconds(3600))
+          .build());
 
     return cacheManager;
   }
@@ -129,15 +127,17 @@ public class CacheConfig {
   @ConditionalOnExpression("${cache.enabled} == true and ${cache.redis.enabled} == true")
   RedisCacheManagerBuilderCustomizer redisCacheManagerBuilderCustomizer() {
 
-    RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues();
+    RedisCacheConfiguration config =
+        RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues();
 
-    return builder -> builder.withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY, 
-        config.entryTtl(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs())))
-        .withCacheConfiguration(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, config)
-        .withCacheConfiguration(DefaultOidcDiscoveryService.CACHE_NAME,
-            config.entryTtl(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs())))
-        .withCacheConfiguration(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,
-            config.entryTtl(Duration.ofSeconds(3600)));
+    return builder -> builder
+      .withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY,
+          config.entryTtl(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs())))
+      .withCacheConfiguration(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, config)
+      .withCacheConfiguration(DefaultOidcDiscoveryService.CACHE_NAME,
+          config.entryTtl(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs())))
+      .withCacheConfiguration(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,
+          config.entryTtl(Duration.ofSeconds(3600)));
   }
 
 }
