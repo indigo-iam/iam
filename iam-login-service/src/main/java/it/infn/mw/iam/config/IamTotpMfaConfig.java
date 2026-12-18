@@ -31,14 +31,9 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
-import dev.samstevens.totp.code.CodeVerifier;
-import dev.samstevens.totp.code.DefaultCodeGenerator;
-import dev.samstevens.totp.code.DefaultCodeVerifier;
-import dev.samstevens.totp.qr.QrGenerator;
-import dev.samstevens.totp.qr.ZxingPngQrGenerator;
-import dev.samstevens.totp.secret.DefaultSecretGenerator;
-import dev.samstevens.totp.secret.SecretGenerator;
-import dev.samstevens.totp.time.SystemTimeProvider;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpQrGenerator;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpSecretGenerator;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpCodeVerifier;
 import it.infn.mw.iam.api.account.AccountUtils;
 import it.infn.mw.iam.api.account.multi_factor_authentication.IamTotpMfaService;
 import it.infn.mw.iam.authn.multi_factor_authentication.MultiFactorTotpCheckProvider;
@@ -71,12 +66,12 @@ public class IamTotpMfaConfig {
   /**
    * Responsible for generating new TOTP secrets
    * 
-   * @return SecretGenerator
+   * @return IamTotpSecretGenerator
    */
   @Bean
   @Qualifier("secretGenerator")
-  SecretGenerator secretGenerator() {
-    return new DefaultSecretGenerator();
+  IamTotpSecretGenerator secretGenerator() {
+    return new IamTotpSecretGenerator();
   }
 
 
@@ -84,24 +79,24 @@ public class IamTotpMfaConfig {
    * Responsible for generating QR code data URI strings from given input parameters, e.g. TOTP
    * secret, issuer, etc.
    * 
-   * @return QrGenerator
+   * @return IamTotpQrGenerator
    */
   @Bean
   @Qualifier("qrGenerator")
-  QrGenerator qrGenerator() {
-    return new ZxingPngQrGenerator();
+  IamTotpQrGenerator qrGenerator() {
+    return new IamTotpQrGenerator();
   }
 
 
   /**
    * Generates a TOTP from an MFA secret and verifies a user-provided TOTP matches it
    * 
-   * @return CodeVerifier
+   * @return IamTotpCodeVerifier
    */
   @Bean
   @Qualifier("codeVerifier")
-  CodeVerifier codeVerifier() {
-    return new DefaultCodeVerifier(new DefaultCodeGenerator(), new SystemTimeProvider());
+  IamTotpCodeVerifier codeVerifier(Clock clock) {
+    return new IamTotpCodeVerifier(clock);
   }
 
   @Bean(name = "multiFactorVerificationFilter")

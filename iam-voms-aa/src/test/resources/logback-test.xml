@@ -37,6 +37,10 @@
   <logger name="AUDIT" additivity="false" level="INFO">
     <appender-ref ref="AUDIT" />
   </logger>
+
+  <logger name="it.infn.mw.iam" level="${IAM_TEST_LOG_LEVEL:-INFO}" />
+  <logger name="it.infn.mw.voms" level="${IAM_TEST_LOG_LEVEL:-INFO}" />
+
   <logger name="org.springframework" level="OFF" />
   <logger name="org.testcontainers" level="INFO"/>
   <logger name="com.github.dockerjava" level="INFO"/>

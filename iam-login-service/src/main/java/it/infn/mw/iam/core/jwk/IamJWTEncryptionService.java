@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.jwk;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Maps.newHashMap;
@@ -105,7 +107,9 @@ public class IamJWTEncryptionService implements JWTEncryptionAndDecryptionServic
     try {
       jwt.encrypt(encrypter);
     } catch (JOSEException e) {
-      LOG.error(ENCRYPTION_ERROR_MSG, e.getMessage());
+      if (LOG.isErrorEnabled()) {
+        LOG.error(ENCRYPTION_ERROR_MSG, sanitizeForLogging(e.getMessage()));
+      }
     }
   }
 
@@ -119,7 +123,9 @@ public class IamJWTEncryptionService implements JWTEncryptionAndDecryptionServic
     try {
       jwt.decrypt(decrypter);
     } catch (JOSEException e) {
-      LOG.error(DECRYPTION_ERROR_MSG, e.getMessage());
+      if (LOG.isErrorEnabled()) {
+        LOG.error(DECRYPTION_ERROR_MSG, sanitizeForLogging(e.getMessage()));
+      }
     }
   }
 
@@ -164,7 +170,9 @@ public class IamJWTEncryptionService implements JWTEncryptionAndDecryptionServic
       if (jwk.isPrivate()) {
         buildDecrypter(jwk).ifPresent(d -> registerDecrypter(jwk, d));
       } else {
-        LOG.info(NO_PRIVATE_KEY_MSG, jwk.getKeyID());
+        if (LOG.isInfoEnabled()) {
+          LOG.info(NO_PRIVATE_KEY_MSG, sanitizeForLogging(jwk.getKeyID()));
+        }
       }
 
     } catch (JOSEException e) {

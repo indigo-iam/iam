@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.jwk;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.nimbusds.jose.jwk.gen.RSAKeyGenerator.MIN_KEY_SIZE_BITS;
 
@@ -75,7 +77,9 @@ public class JWKUtils {
     } else if (jwk instanceof OctetSequenceKey) {
       verifier = new MACVerifier((OctetSequenceKey) jwk);
     } else {
-      LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), jwk.getKeyID());
+      if (LOG.isWarnEnabled()) {
+        LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), sanitizeForLogging(jwk.getKeyID()));
+      }
       verifier = null;
     }
     return Optional.ofNullable(verifier);
@@ -92,8 +96,9 @@ public class JWKUtils {
       PrivateKey privateKey = RSAKeyUtils.toRSAPrivateKey(rsaJwk);
       int keyBitLength = RSAKeyUtils.keyBitLength(privateKey);
       
-      if (keyBitLength > 0 && keyBitLength < MIN_KEY_SIZE_BITS) {
-        LOG.warn(INVALID_KEY_SIZE_MSG, jwk.getKeyID(), keyBitLength, MIN_SIZE_KEY_BITS);
+      if (keyBitLength > 0 && keyBitLength < MIN_KEY_SIZE_BITS && LOG.isWarnEnabled()) {
+        LOG.warn(INVALID_KEY_SIZE_MSG, sanitizeForLogging(jwk.getKeyID()), keyBitLength,
+            MIN_SIZE_KEY_BITS);
       }
 
       signer = new RSASSASigner(privateKey,
@@ -103,7 +108,9 @@ public class JWKUtils {
     } else if (jwk instanceof OctetSequenceKey) {
       signer = new MACSigner((OctetSequenceKey) jwk);
     } else {
-      LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), jwk.getKeyID());
+      if (LOG.isWarnEnabled()) {
+        LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), sanitizeForLogging(jwk.getKeyID()));
+      }
       signer = null;
     }
 
@@ -122,7 +129,9 @@ public class JWKUtils {
       encrypter = new DirectEncrypter((OctetSequenceKey) jwk);
     } else {
       encrypter = null;
-      LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), jwk.getKeyID());
+      if (LOG.isWarnEnabled()) {
+        LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), sanitizeForLogging(jwk.getKeyID()));
+      }
     }
 
     return Optional.ofNullable(encrypter);
@@ -139,7 +148,9 @@ public class JWKUtils {
       decrypter = new DirectDecrypter((OctetSequenceKey) jwk);
     } else {
       decrypter = null;
-      LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), jwk.getKeyID());
+      if (LOG.isWarnEnabled()) {
+        LOG.warn(UNSUPPORTED_KEY_TYPE_MSG, jwk.getClass().getName(), sanitizeForLogging(jwk.getKeyID()));
+      }
     }
 
     return Optional.ofNullable(decrypter);

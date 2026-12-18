@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.util;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.concurrent.Callable;
 
 import org.slf4j.Logger;
@@ -41,8 +43,10 @@ public final class AuthenticationStateMask {
     try {
       svc.checkLoginAllowed(accountUuid);
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception for account {}: {}", accountUuid, e.getMessage(),
-          e);
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception for account {}: {}", accountUuid,
+            sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     }
   }
@@ -52,8 +56,10 @@ public final class AuthenticationStateMask {
     try {
       svc.resetLoginLockout(accountUuid, reason);
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception during reset for account {}: {}", accountUuid,
-          e.getMessage(), e);
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception during reset for account {}: {}", accountUuid,
+            sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     }
   }
@@ -62,7 +68,9 @@ public final class AuthenticationStateMask {
     try {
       return action.call();
     } catch (DisabledException | LockedException | UsernameNotFoundException e) {
-      LOG.debug("Masking account-state exception: {}", e.getMessage(), e);
+      if (LOG.isDebugEnabled()) {
+        LOG.debug("Masking account-state exception: {}", sanitizeForLogging(e.getMessage()));
+      }
       throw new BadCredentialsException(badMessage, e);
     } catch (RuntimeException e) {
       throw e;

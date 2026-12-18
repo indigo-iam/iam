@@ -16,6 +16,7 @@
 package it.infn.mw.iam.test.api.account.search;
 
 import static it.infn.mw.iam.api.account.search.AbstractSearchController.DEFAULT_ITEMS_PER_PAGE;
+import static it.infn.mw.iam.api.account.search.AbstractSearchController.MAX_ITEMS_PER_PAGE;
 import static it.infn.mw.iam.api.account.search.AccountSearchController.ACCOUNT_SEARCH_ENDPOINT;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -340,21 +341,43 @@ public class AccountSearchControllerTests {
 
   @Test
   @WithMockOAuthUser(user = "admin", authorities = {"ROLE_ADMIN"}, scopes = "iam:admin.read")
-  void getUsersWithCountBiggerThanPageSize() throws Exception {
+  void getUsersWithCountBiggerThanDefaultPageSize() throws Exception {
 
     long expectedSize = accountRepository.count();
+    int count = DEFAULT_ITEMS_PER_PAGE * 2;
+    int expectedItems = (int) Math.min(expectedSize, count);
 
     ListResponseDTO<ScimUser> response = mapper.readValue(mvc
       .perform(get(ACCOUNT_SEARCH_ENDPOINT).contentType(APPLICATION_JSON_CONTENT_TYPE)
-        .param("count", "" + DEFAULT_ITEMS_PER_PAGE * 2))
+        .param("count", "" + count))
       .andExpect(status().isOk())
       .andReturn()
       .getResponse()
       .getContentAsString(), new TypeReference<ListResponseDTO<ScimUser>>() {});
     assertThat(response.getTotalResults(), equalTo(expectedSize));
-    assertThat(response.getResources().size(), equalTo(DEFAULT_ITEMS_PER_PAGE));
+    assertThat(response.getResources().size(), equalTo(expectedItems));
     assertThat(response.getStartIndex(), equalTo(1));
-    assertThat(response.getItemsPerPage(), equalTo(DEFAULT_ITEMS_PER_PAGE));
+    assertThat(response.getItemsPerPage(), equalTo(expectedItems));
+  }
+
+  @Test
+  @WithMockOAuthUser(user = "admin", authorities = {"ROLE_ADMIN"}, scopes = "iam:admin.read")
+  void getUsersWithCountBiggerThanMaxPageSize() throws Exception {
+
+    long expectedSize = accountRepository.count();
+    int expectedItems = (int) Math.min(expectedSize, MAX_ITEMS_PER_PAGE);
+
+    ListResponseDTO<ScimUser> response = mapper.readValue(mvc
+      .perform(get(ACCOUNT_SEARCH_ENDPOINT).contentType(APPLICATION_JSON_CONTENT_TYPE)
+        .param("count", "" + MAX_ITEMS_PER_PAGE * 2))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString(), new TypeReference<ListResponseDTO<ScimUser>>() {});
+    assertThat(response.getTotalResults(), equalTo(expectedSize));
+    assertThat(response.getResources().size(), equalTo(expectedItems));
+    assertThat(response.getStartIndex(), equalTo(1));
+    assertThat(response.getItemsPerPage(), equalTo(expectedItems));
   }
 
   @Test

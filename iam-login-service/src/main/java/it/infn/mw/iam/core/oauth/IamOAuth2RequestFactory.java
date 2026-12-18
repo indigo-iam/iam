@@ -150,8 +150,10 @@ public class IamOAuth2RequestFactory extends DefaultOAuth2RequestFactory {
     }
 
     if (!clientId.equals(authenticatedClient.getClientId())) {
-      LOG.warn("Given client ID {} does not match authenticated client {}",
-          sanitizeForLogging(clientId), sanitizeForLogging(authenticatedClient.getClientId()));
+      if (LOG.isWarnEnabled()) {
+        LOG.warn("Given client ID {} does not match authenticated client {}",
+            sanitizeForLogging(clientId), sanitizeForLogging(authenticatedClient.getClientId()));
+      }
       throw new InvalidClientException("Given client ID does not match authenticated client");
     }
 
