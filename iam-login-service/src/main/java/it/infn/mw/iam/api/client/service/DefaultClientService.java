@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.api.client.service;
 
+import static it.infn.mw.iam.config.CacheConfig.TOKEN_CACHE_RESOLVER;
+
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Date;
@@ -98,7 +100,8 @@ public class DefaultClientService implements ClientService {
 
   @Override
   @Caching (evict = {
-    @CacheEvict(cacheNames = CACHE_NAME, key = "#client.clientId", condition = "#client != null && #client.clientId != null"),
+    @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
+        key = "#client.clientId", condition = "#client != null && #client.clientId != null"),
     @CacheEvict(cacheNames = DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, key = "{#client?.id}")
     }
   )  
@@ -108,7 +111,8 @@ public class DefaultClientService implements ClientService {
   }
 
   @Override
-  @CacheEvict (cacheNames = CACHE_NAME, key = "#client.clientId", condition = "#client != null && #client.clientId != null")
+  @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
+      key = "#client.clientId", condition = "#client != null && #client.clientId != null")
   public ClientDetailsEntity updateClientStatus(ClientDetailsEntity client, boolean status,
       String userId) {
     client.setActive(status);
@@ -118,7 +122,8 @@ public class DefaultClientService implements ClientService {
   }
 
   @Override
-  @Cacheable(cacheNames = CACHE_NAME, key = "#clientId", unless = "#result == null")
+  @Cacheable(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
+      key = "#clientId", unless = "#result == null")
   public Optional<ClientDetailsEntity> findClientByClientId(String clientId) {
     return clientRepo.findByClientId(clientId);
   }
@@ -150,7 +155,9 @@ public class DefaultClientService implements ClientService {
   }
 
   @Override
-  @CacheEvict(cacheNames = CACHE_NAME, key = "#client.clientId", beforeInvocation = true, condition = "#client != null && #client.clientId != null")
+  @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
+      key = "#client.clientId", beforeInvocation = true,
+      condition = "#client != null && #client.clientId != null")
   public void deleteClient(ClientDetailsEntity client) {
     accountClientRepo.deleteByClientId(client.getId());
     clientRepo.delete(client);

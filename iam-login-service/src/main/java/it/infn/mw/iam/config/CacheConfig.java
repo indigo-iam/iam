@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCust
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
+import org.springframework.cache.interceptor.SimpleCacheResolver;
 import org.springframework.cache.support.NoOpCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,10 +40,21 @@ import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 @Configuration
 public class CacheConfig {
 
+  public static final String TOKEN_CACHE_RESOLVER = "tokenEndpointCacheResolver";
+
   private CacheProperties cacheProps;
 
   CacheConfig(CacheProperties cacheProps) {
     this.cacheProps = cacheProps;
+  }
+
+  // Resolve disabled operations against a no-op manager before a provider can
+  // create a cache dynamically. Leave the default manager for existing caches.
+  @Bean(TOKEN_CACHE_RESOLVER)
+  SimpleCacheResolver tokenEndpointCacheResolver(CacheManager manager) {
+    boolean enabled = cacheProps.isEnabled() && cacheProps.isTokenEndpointCacheEnabled()
+        && !cacheProps.getRedis().isEnabled() && manager instanceof CaffeineCacheManager;
+    return new SimpleCacheResolver(enabled ? manager : new NoOpCacheManager());
   }
 
   @Bean
@@ -78,29 +90,31 @@ public class CacheConfig {
             .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
             .build());
 
-    // System scopes, single entry
-    cacheManager.registerCustomCache(
-        IamSystemScopeService.CACHE_NAME,
-        Caffeine.newBuilder()
-            .maximumSize(1)
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-            .build());
+    if (cacheProps.isTokenEndpointCacheEnabled()) {
+      // System scopes, single entry
+      cacheManager.registerCustomCache(
+          IamSystemScopeService.CACHE_NAME,
+          Caffeine.newBuilder()
+              .maximumSize(1)
+              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+              .build());
 
-    // Clients cache
-    cacheManager.registerCustomCache(
-        DefaultClientService.CACHE_NAME, 
-        Caffeine.newBuilder()
-            .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-            .build());
+      // Clients cache
+      cacheManager.registerCustomCache(
+          DefaultClientService.CACHE_NAME,
+          Caffeine.newBuilder()
+              .maximumSize(cacheProps.getDefaultCacheSize())
+              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+              .build());
 
-    // Refresh tokens cache
-    cacheManager.registerCustomCache(
-        CachedRefreshTokenStore.CACHE_NAME, 
-        Caffeine.newBuilder()
-            .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-            .build());
+      // Refresh tokens cache
+      cacheManager.registerCustomCache(
+          CachedRefreshTokenStore.CACHE_NAME,
+          Caffeine.newBuilder()
+              .maximumSize(cacheProps.getDefaultCacheSize())
+              .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+              .build());
+    }
 
     /* Access tokens by default expire in 1h */
     cacheManager.registerCustomCache(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,

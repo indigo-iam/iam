@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.core.oauth.scope;
 
+import static it.infn.mw.iam.config.CacheConfig.TOKEN_CACHE_RESOLVER;
+
 import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
 import static java.util.stream.Collectors.toSet;
 
@@ -116,7 +118,7 @@ public class IamSystemScopeService implements SystemScopeService {
     return scopeRepository.findByValue(value).orElse(null);
   }
 
-  @CacheEvict(cacheNames = CACHE_NAME, allEntries = true) 
+  @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER, allEntries = true)
   @Override
   public void remove(SystemScope entity) {
 
@@ -153,7 +155,7 @@ public class IamSystemScopeService implements SystemScopeService {
       .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
-  @CacheEvict(cacheNames = CACHE_NAME, allEntries = true)
+  @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER, allEntries = true)
   @Override
   public SystemScope create(SystemScope entity) {
 
@@ -164,7 +166,7 @@ public class IamSystemScopeService implements SystemScopeService {
     return createdScope;
   }
 
-  @CacheEvict(cacheNames = CACHE_NAME, allEntries = true)
+  @CacheEvict(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER, allEntries = true)
   @Override
   public SystemScope update(SystemScope entity) {
 
@@ -192,7 +194,7 @@ public class IamSystemScopeService implements SystemScopeService {
       .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
-  @Cacheable (CACHE_NAME)
+  @Cacheable(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER)
   @Override 
   public List<SystemScope> getAllUnSorted() {
     return scopeRepository.findAll();

@@ -36,7 +36,7 @@ import it.infn.mw.iam.api.client.service.DefaultClientService;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 
 @SuppressWarnings("deprecation")
-@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
+@SpringBootTest(properties = { "cache.token-endpoint-cache-enabled=true", "cache.enabled=true", "cache.redis.enabled=false",
                 "cache.default-cleanup-period-secs=1" })
 @Transactional
 public class ClientServicesCacheTests {

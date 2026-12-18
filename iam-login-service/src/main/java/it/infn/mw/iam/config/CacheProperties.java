@@ -38,6 +38,16 @@ public class CacheProperties {
 
   private boolean enabled = true;
 
+  private boolean tokenEndpointCacheEnabled;
+
+  public boolean isTokenEndpointCacheEnabled() {
+    return tokenEndpointCacheEnabled;
+  }
+
+  public void setTokenEndpointCacheEnabled(boolean enabled) {
+    this.tokenEndpointCacheEnabled = enabled;
+  }
+
   private long oidcDiscoveryCleanupPeriodSecs = 86400;
 
   private long wellKnownCleanupPeriodSecs = 300;
