@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -45,6 +46,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import javax.persistence.EntityManager;
+import javax.persistence.NonUniqueResultException;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -52,6 +56,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.provider.AuthorizationRequest;
 import org.springframework.test.context.ActiveProfiles;
@@ -68,6 +73,7 @@ import com.nimbusds.openid.connect.sdk.federation.entities.EntityStatement;
 import com.nimbusds.openid.connect.sdk.federation.trust.TrustChain;
 
 import it.infn.mw.iam.IamLoginService;
+import it.infn.mw.iam.api.client.service.ClientUtils;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.client.ExpiredFederationClientScheduler;
 import it.infn.mw.iam.core.oidc.TrustChainService;
@@ -109,6 +115,12 @@ class FederationRegistrationControllerTests {
 
   @Autowired
   Clock clock;
+
+  @Autowired
+  ClientUtils clientUtils;
+
+  @Autowired
+  EntityManager em;
 
   @Test
   void testSuccessfullExplicitClientRegistration() throws Exception {
@@ -419,5 +431,56 @@ class FederationRegistrationControllerTests {
         clientRepo.findByEntityId(rpEC.getEntityID().getValue());
     assertTrue(newClient.isPresent());
     assertNotEquals(client.get().getClientId(), newClient.get().getClientId());
+  }
+
+  @Test
+  void testDuplicateEntityIdRowsCauseNonUniqueResultFailure() throws Exception {
+
+    TrustChain fakeChain =
+        TrustChainTestFactory.createRpToTaChain(issuer, null, REDIRECT_URI, null, null, clock);
+    EntityStatement rpEC = fakeChain.getLeafSelfStatement();
+    String rpJwt = rpEC.getSignedStatement().serialize();
+
+    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain);
+
+    // 1. First registration succeeds, creating the first client row
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andExpect(status().isOk());
+
+    // 2. Simulate the state left behind by two concurrent registration requests:
+    // a second client row carrying the SAME entity_id
+    ClientDetailsEntity duplicate = new ClientDetailsEntity();
+    duplicate.setClientName("duplicate-rp");
+    clientUtils.setupClientDefaults(duplicate);
+    duplicate.setClientRelyingParty(
+        new ClientRelyingPartyEntity(duplicate, new Date(), rpEC.getEntityID().getValue()));
+    clientRepo.saveAndFlush(duplicate);
+
+    // 3. Reproduce the production failure: the lookup in the register flow
+    // throws instead of returning a single result
+    IncorrectResultSizeDataAccessException ex =
+        assertThrows(IncorrectResultSizeDataAccessException.class,
+            () -> clientRepo.findByEntityId(rpEC.getEntityID().getValue()));
+    assertThat(ex.getMessage()).contains("More than one result was returned");
+
+    // 4. And the registration endpoint itself fails with the same error,
+    // i.e. it can no longer self-heal by deleting the old client
+    Throwable mvcError = assertThrows(Throwable.class,
+        () -> mvc.perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+          .contentType("application/entity-statement+jwt")
+          .content(rpJwt)));
+
+    assertThat(rootCause(mvcError)).isInstanceOf(NonUniqueResultException.class);
+  }
+
+  private static Throwable rootCause(Throwable t) {
+    Throwable cause = t;
+    while (cause.getCause() != null && cause.getCause() != cause) {
+      cause = cause.getCause();
+    }
+    return cause;
   }
 }
