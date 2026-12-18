@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.security.oauth2.provider.ClientDetailsService;
@@ -43,6 +44,7 @@ import it.infn.mw.iam.test.util.oidc.OidcMockMvcTestSupport;
 
 @SuppressWarnings("deprecation")
 @Transactional
+@TestPropertySource(properties = "cache.token-endpoint-cache-enabled=true")
 public class ClientCredentialsFlowCacheTests extends OidcMockMvcTestSupport {
 
     @SpyBean
