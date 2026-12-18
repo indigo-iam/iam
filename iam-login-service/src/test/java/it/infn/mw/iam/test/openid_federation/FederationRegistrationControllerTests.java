@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -47,7 +46,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import javax.persistence.EntityManager;
-import javax.persistence.NonUniqueResultException;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +54,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.provider.AuthorizationRequest;
 import org.springframework.test.context.ActiveProfiles;
@@ -76,6 +73,7 @@ import it.infn.mw.iam.IamLoginService;
 import it.infn.mw.iam.api.client.service.ClientUtils;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.client.ExpiredFederationClientScheduler;
+import it.infn.mw.iam.core.oidc.FederationException;
 import it.infn.mw.iam.core.oidc.TrustChainService;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 import it.infn.mw.iam.persistence.model.ClientRelyingPartyEntity;
@@ -434,53 +432,39 @@ class FederationRegistrationControllerTests {
   }
 
   @Test
-  void testDuplicateEntityIdRowsCauseNonUniqueResultFailure() throws Exception {
+  void testRejectedReregistrationPreservesPreviousClient() throws Exception {
 
     TrustChain fakeChain =
         TrustChainTestFactory.createRpToTaChain(issuer, null, REDIRECT_URI, null, null, clock);
     EntityStatement rpEC = fakeChain.getLeafSelfStatement();
     String rpJwt = rpEC.getSignedStatement().serialize();
 
-    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain);
+    // First registration succeeds; the second attempt for the SAME RP fails
+    // during trust chain validation
+    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain)
+      .thenThrow(FederationException.invalidTrustChain("Trust chain no longer valid"));
 
-    // 1. First registration succeeds, creating the first client row
     mvc
       .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
         .contentType("application/entity-statement+jwt")
         .content(rpJwt))
       .andExpect(status().isOk());
 
-    // 2. Simulate the state left behind by two concurrent registration requests:
-    // a second client row carrying the SAME entity_id
-    ClientDetailsEntity duplicate = new ClientDetailsEntity();
-    duplicate.setClientName("duplicate-rp");
-    clientUtils.setupClientDefaults(duplicate);
-    duplicate.setClientRelyingParty(
-        new ClientRelyingPartyEntity(duplicate, new Date(), rpEC.getEntityID().getValue()));
-    clientRepo.saveAndFlush(duplicate);
+    Optional<ClientDetailsEntity> first = clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(first.isPresent());
 
-    // 3. Reproduce the production failure: the lookup in the register flow
-    // throws instead of returning a single result
-    IncorrectResultSizeDataAccessException ex =
-        assertThrows(IncorrectResultSizeDataAccessException.class,
-            () -> clientRepo.findByEntityId(rpEC.getEntityID().getValue()));
-    assertThat(ex.getMessage()).contains("More than one result was returned");
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andDo(print())
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.error", equalTo("invalid_trust_chain")));
 
-    // 4. And the registration endpoint itself fails with the same error,
-    // i.e. it can no longer self-heal by deleting the old client
-    Throwable mvcError = assertThrows(Throwable.class,
-        () -> mvc.perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
-          .contentType("application/entity-statement+jwt")
-          .content(rpJwt)));
-
-    assertThat(rootCause(mvcError)).isInstanceOf(NonUniqueResultException.class);
-  }
-
-  private static Throwable rootCause(Throwable t) {
-    Throwable cause = t;
-    while (cause.getCause() != null && cause.getCause() != cause) {
-      cause = cause.getCause();
-    }
-    return cause;
+    // The failed re-registration must NOT have invalidated the previous client
+    Optional<ClientDetailsEntity> stillThere =
+        clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(stillThere.isPresent());
+    assertEquals(first.get().getClientId(), stillThere.get().getClientId());
   }
 }
