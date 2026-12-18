@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -466,5 +467,46 @@ class FederationRegistrationControllerTests {
         clientRepo.findByEntityId(rpEC.getEntityID().getValue());
     assertTrue(stillThere.isPresent());
     assertEquals(first.get().getClientId(), stillThere.get().getClientId());
+  }
+
+  @Test
+  void testDuplicateEntityIdRowsAreRejectedByUniqueConstraint() throws Exception {
+
+    TrustChain fakeChain =
+        TrustChainTestFactory.createRpToTaChain(issuer, null, REDIRECT_URI, null, null, clock);
+    EntityStatement rpEC = fakeChain.getLeafSelfStatement();
+    String rpJwt = rpEC.getSignedStatement().serialize();
+
+    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain);
+
+    // First registration
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andExpect(status().isOk());
+
+    Optional<ClientDetailsEntity> first = clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(first.isPresent());
+
+    // Attempt to insert a second client for the SAME entity_id, as a racing
+    // concurrent registration would
+    ClientDetailsEntity duplicate = new ClientDetailsEntity();
+    clientUtils.setupClientDefaults(duplicate);
+    duplicate.setClientRelyingParty(
+        new ClientRelyingPartyEntity(duplicate, new Date(), rpEC.getEntityID().getValue()));
+
+    Throwable thrown = assertThrows(Throwable.class, () -> {
+      clientRepo.saveAndFlush(duplicate);
+    });
+
+    Throwable root = thrown;
+    while (root.getCause() != null && root.getCause() != root) {
+      root = root.getCause();
+    }
+
+    String message = root.getMessage();
+    assertTrue(message.contains("Unique index or primary key violation")
+        || message.contains("Duplicate entry"));
   }
 }
