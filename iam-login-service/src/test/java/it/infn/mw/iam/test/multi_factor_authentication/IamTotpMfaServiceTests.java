@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
@@ -46,14 +45,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 
-import dev.samstevens.totp.code.CodeVerifier;
-import dev.samstevens.totp.qr.QrData;
-import dev.samstevens.totp.qr.QrGenerator;
-import dev.samstevens.totp.secret.SecretGenerator;
 import it.infn.mw.iam.api.account.multi_factor_authentication.DefaultIamTotpMfaService;
 import it.infn.mw.iam.api.account.multi_factor_authentication.IamTotpMfaService;
 import it.infn.mw.iam.audit.events.account.multi_factor_authentication.AuthenticatorAppDisabledEvent;
 import it.infn.mw.iam.audit.events.account.multi_factor_authentication.AuthenticatorAppEnabledEvent;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpCodeVerifier;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpQrGenerator;
+import it.infn.mw.iam.authn.multi_factor_authentication.totp.IamTotpSecretGenerator;
 import it.infn.mw.iam.config.IamProperties;
 import it.infn.mw.iam.config.mfa.IamTotpMfaProperties;
 import it.infn.mw.iam.core.user.IamAccountService;
@@ -73,22 +71,22 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
   private IamTotpMfaRepository totpRepository;
 
   @Mock
-  private SecretGenerator secretGenerator;
+  private IamTotpSecretGenerator secretGenerator;
 
   @Mock
   private IamAccountService iamAccountService;
 
   @Mock
-  private CodeVerifier codeVerifier;
+  private IamTotpCodeVerifier codeVerifier;
 
   @Mock
   private ApplicationEventPublisher eventPublisher;
 
   @Mock
   private IamTotpMfaProperties iamTotpMfaProperties;
-  
+
   @Mock
-  private QrGenerator qrGenerator;
+  private IamTotpQrGenerator qrGenerator;
 
   @Mock
   private IamProperties iamProperties;
@@ -113,8 +111,9 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
     lenient().when(secretGenerator.generate()).thenReturn("test_secret");
     lenient().when(codeVerifier.isValidCode(anyString(), anyString())).thenReturn(true);
 
-    service = new DefaultIamTotpMfaService(clock, iamAccountService, totpRepository, secretGenerator,
-        codeVerifier, eventPublisher, iamTotpMfaProperties, qrGenerator, iamProperties);
+    service =
+        new DefaultIamTotpMfaService(clock, iamAccountService, totpRepository, secretGenerator,
+            codeVerifier, eventPublisher, iamTotpMfaProperties, qrGenerator, iamProperties);
   }
 
   @Test
@@ -300,36 +299,23 @@ class IamTotpMfaServiceTests extends IamTotpMfaServiceTestSupport {
 
   @Test
   void generateQRCodeFromSecretSuccess() throws Exception {
-    
+
     String secret = "JBSWY3DPEHPK3PXP";
     String username = "alice@example.com";
     byte[] pngBytes = "PNG_IMAGE_BYTES".getBytes(StandardCharsets.UTF_8);
-    when(qrGenerator.generate(any(QrData.class))).thenReturn(pngBytes);
-    when(qrGenerator.getImageMimeType()).thenReturn("image/png");
+    when(qrGenerator.generate(secret, username, "INDIGO IAM - Test Corp")).thenReturn(pngBytes);
     when(iamProperties.getOrganisation()).thenReturn(organisation);
     when(organisation.getName()).thenReturn("Test Corp");
 
-    
+
     String dataUri = service.generateQRCodeFromSecret(secret, username);
 
-    ArgumentCaptor<QrData> dataCaptor = ArgumentCaptor.forClass(QrData.class);
-    verify(qrGenerator).generate(dataCaptor.capture());
-    QrData built = dataCaptor.getValue();
-
-    
-    assertThat(built.getLabel()).isEqualTo(username);
-    assertThat(built.getSecret()).isEqualTo(secret);
-    assertThat(built.getIssuer()).isEqualTo("INDIGO IAM" + " - " + "Test Corp");
-    assertThat(built.getAlgorithm()).isEqualTo("SHA1");
-    assertThat(built.getDigits()).isEqualTo(6);
-    assertThat(built.getPeriod()).isEqualTo(30);
+    verify(qrGenerator).generate(secret, username, "INDIGO IAM - Test Corp");
 
     assertThat(dataUri).startsWith("data:image/png;base64,");
     String base64Part = dataUri.substring("data:image/png;base64,".length());
     assertThat(Base64.getDecoder().decode(base64Part)).isEqualTo(pngBytes);
 
-    verify(qrGenerator, times(1)).generate(any(QrData.class));
-    verify(qrGenerator, times(1)).getImageMimeType();
   }
 
 }

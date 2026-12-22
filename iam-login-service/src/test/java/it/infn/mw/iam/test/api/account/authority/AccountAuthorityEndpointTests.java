@@ -53,10 +53,13 @@ class AccountAuthorityEndpointTests {
   private static final String TEST_100 = "test_100";
   private static final String TEST_100_UUID = "f2ce8cb2-a1db-4884-9ef0-d8842cc02b4a";
 
-  private static final String INVALID_USER_ID = "6cbc791d-561c-43c3-af31-dd89f41e3b29";
+  private static final String INVALID_USER_UUID = "6cbc791d-561c-43c3-af31-dd89f41e3b29";
 
   private static final String ROLE_USER = "ROLE_USER";
   private static final String ROLE_ADMIN = "ROLE_ADMIN";
+
+  public static final String ANALYSIS_GROUP_UUID = "6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1";
+  public static final String TEST_001_GROUP_UUID = "c617d586-54e6-411d-8e38-649677980001";
 
   @Autowired
   private IamAccountRepository iamAccountRepo;
@@ -159,6 +162,23 @@ class AccountAuthorityEndpointTests {
       .andExpect(jsonPath("$.authorities", contains("ROLE_USER")));
   }
 
+  @Test
+  @WithMockUser(username = "gm", roles = "GM:" + ANALYSIS_GROUP_UUID)
+  void groupManagerCanGetAuthoritiesOfUserInManagedGroup() throws Exception {
+    mvc.perform(get("/iam/account/{id}/authorities", TEST_100_UUID))
+      .andDo(print())
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.authorities", not(empty())))
+      .andExpect(jsonPath("$.authorities", contains("ROLE_USER")));
+  }
+
+  @Test
+  @WithMockUser(username = "gm", roles = "GM:" + TEST_001_GROUP_UUID)
+  void groupManagerCannotGetAuthoritiesOfUserInUnmanagedGroup() throws Exception {
+    mvc.perform(get("/iam/account/{id}/authorities", TEST_100_UUID))
+      .andDo(print())
+      .andExpect(status().isForbidden());
+  }
 
   @Test
   @WithMockUser(username = "admin", roles = {"ADMIN", "USER"})
@@ -410,15 +430,15 @@ class AccountAuthorityEndpointTests {
   @WithMockUser(username = "admin", roles = {"ADMIN", "USER"})
   void invalidUserIdFailsWithNotFound() throws Exception {
 
-    String expectedErrorMessage = format("No account found for id '%s'", INVALID_USER_ID);
+    String expectedErrorMessage = format("No account found for id '%s'", INVALID_USER_UUID);
 
-    mvc.perform(get("/iam/account/{id}/authorities", INVALID_USER_ID))
+    mvc.perform(get("/iam/account/{id}/authorities", INVALID_USER_UUID))
       .andDo(print())
       .andExpect(status().isNotFound())
       .andExpect(jsonPath("$.error", equalTo(expectedErrorMessage)));
 
     mvc
-      .perform(post("/iam/account/{id}/authorities", INVALID_USER_ID).with(csrf().asHeader())
+      .perform(post("/iam/account/{id}/authorities", INVALID_USER_UUID).with(csrf().asHeader())
         .param("authority", ROLE_ADMIN)
         .contentType(APPLICATION_FORM_URLENCODED_VALUE))
       .andDo(print())
@@ -426,7 +446,7 @@ class AccountAuthorityEndpointTests {
       .andExpect(jsonPath("$.error", equalTo(expectedErrorMessage)));
 
     mvc
-      .perform(delete("/iam/account/{id}/authorities", INVALID_USER_ID).with(csrf().asHeader())
+      .perform(delete("/iam/account/{id}/authorities", INVALID_USER_UUID).with(csrf().asHeader())
         .param("authority", ROLE_USER)
         .contentType(APPLICATION_FORM_URLENCODED_VALUE))
       .andDo(print())

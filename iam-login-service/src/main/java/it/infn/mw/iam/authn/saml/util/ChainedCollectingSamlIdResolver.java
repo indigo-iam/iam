@@ -15,6 +15,8 @@
  */
 package it.infn.mw.iam.authn.saml.util;
 
+import static it.infn.mw.iam.util.LogUtils.sanitizeForLogging;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,7 +52,10 @@ public class ChainedCollectingSamlIdResolver implements SamlUserIdentifierResolv
 
       if (!result.getResolvedIds().isEmpty()) {
         collectedIds.addAll(result.getResolvedIds());
-        LOG.debug("Resolved SAML user id: {}", result.getResolvedIds().get(0).getAttributeId());
+        if (LOG.isDebugEnabled()) {
+          LOG.debug("Resolved SAML user id: {}",
+              sanitizeForLogging(result.getResolvedIds().get(0).getAttributeId()));
+        }
       }
 
       if (!result.getErrorMessages().isEmpty()) {
@@ -58,7 +63,9 @@ public class ChainedCollectingSamlIdResolver implements SamlUserIdentifierResolv
         if (LOG.isDebugEnabled()) {
           LOG.debug("SAML user id resolution with resolver {} failed with the following errors",
               resolver.getClass().getName());
-          result.getErrorMessages().forEach(LOG::debug);
+          result.getErrorMessages()
+              .forEach(message -> LOG.debug("SAML user ID resolution error: {}",
+                  sanitizeForLogging(message)));
         }
       }
     }

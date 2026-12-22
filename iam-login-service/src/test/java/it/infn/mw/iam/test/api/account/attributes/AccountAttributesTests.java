@@ -74,6 +74,9 @@ public class AccountAttributesTests {
   public static final String TEST_USER = "test";
   public static final String TEST_100_USER = "test_100";
 
+  public static final String ANALYSIS_GROUP_UUID = "6a384bcd-d4b3-4b7f-a2fe-7d897ada0dd1";
+  public static final String TEST_001_GROUP_UUID = "c617d586-54e6-411d-8e38-649677980001";
+
   public static final String EXPECTED_USER_NOT_FOUND = "Expected user not found";
   public static final String ACCOUNT_NOT_FOUND = "Account not found";
 
@@ -150,11 +153,28 @@ public class AccountAttributesTests {
   }
 
   @Test
+  @WithMockUser(username = "gm", roles = "GM:" + ANALYSIS_GROUP_UUID)
+  void groupManagerCanListAttributesOfUsersInManagedGroups() throws Exception {
+    IamAccount testAccount =
+        repo.findByUsername(TEST_USER).orElseThrow(assertionError(EXPECTED_USER_NOT_FOUND));
+
+    mvc.perform(get(ACCOUNT_ATTR_URL_TEMPLATE, testAccount.getUuid())).andExpect(OK);
+  }
+
+  @Test
+  @WithMockUser(username = "gm", roles = "GM:" + TEST_001_GROUP_UUID)
+  void groupManagerCannotListAttributesOfUsersInUnmanagedGroups() throws Exception {
+    IamAccount testAccount =
+        repo.findByUsername(TEST_USER).orElseThrow(assertionError(EXPECTED_USER_NOT_FOUND));
+
+    mvc.perform(get(ACCOUNT_ATTR_URL_TEMPLATE, testAccount.getUuid())).andExpect(FORBIDDEN);
+  }
+
+  @Test
   @WithMockUser(username = "test", roles = "USER")
   void managingAttributesRequiresPrivilegedUser() throws Exception {
     IamAccount testAccount =
         repo.findByUsername(TEST_100_USER).orElseThrow(assertionError(EXPECTED_USER_NOT_FOUND));
-
 
     final String UUID = testAccount.getUuid();
 

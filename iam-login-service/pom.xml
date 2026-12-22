@@ -22,7 +22,7 @@
   <parent>
     <groupId>it.infn.mw.iam-parent</groupId>
     <artifactId>iam-parent</artifactId>
-    <version>1.15.0</version>
+    <version>1.16.0</version>
   </parent>
 
   <groupId>it.infn.mw.iam-login-service</groupId>
@@ -216,6 +216,11 @@
     </dependency>
 
     <dependency>
+      <groupId>com.github.java-json-tools</groupId>
+      <artifactId>json-patch</artifactId>
+    </dependency>
+
+    <dependency>
       <groupId>org.eclipse.persistence</groupId>
       <artifactId>javax.persistence</artifactId>
       <version>${javax.persistence.version}</version>
@@ -319,6 +324,13 @@
       <artifactId>spring-security-saml2-core</artifactId>
     </dependency>
 
+    <!-- Experimental AES-GCM compatibility override. -->
+    <dependency>
+      <groupId>org.apache.santuario</groupId>
+      <artifactId>xmlsec</artifactId>
+      <version>2.3.5</version>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
@@ -409,11 +421,15 @@
       <artifactId>httpclient</artifactId>
     </dependency>
 
-    <!-- Secret, TOTP, QR code generator for multi-factor authentication -->
+    <!-- Base32 encoding and QR code generation for TOTP MFA -->
     <dependency>
-      <groupId>dev.samstevens.totp</groupId>
-      <artifactId>totp</artifactId>
-      <version>1.7.1</version>
+      <groupId>commons-codec</groupId>
+      <artifactId>commons-codec</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.google.zxing</groupId>
+      <artifactId>core</artifactId>
+      <version>3.5.3</version>
     </dependency>
     
     <dependency>

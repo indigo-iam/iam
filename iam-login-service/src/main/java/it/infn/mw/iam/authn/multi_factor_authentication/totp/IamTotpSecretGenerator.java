@@ -13,11 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package it.infn.mw.iam.audit.events.utils;
+package it.infn.mw.iam.authn.multi_factor_authentication.totp;
 
-public class EventUtils {
+import java.security.SecureRandom;
+import org.apache.commons.codec.binary.Base32;
 
-  public static String sanitize(String param) {
-    return param.replaceAll("[\n\r]", "_");
+public class IamTotpSecretGenerator {
+
+  private final SecureRandom random = new SecureRandom();
+
+  public String generate() {
+    byte[] secret = new byte[20];
+    random.nextBytes(secret);
+    return new Base32().encodeToString(secret);
   }
 }

@@ -3,7 +3,7 @@ name: Sonar analysis
 on:
   push:
     branches:
-      - develop
+      - main
 
   pull_request:
     types: [opened, reopened, synchronize]
@@ -39,6 +39,7 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN_VIANELLO }}
+        IAM_TEST_LOG_LEVEL: DEBUG
       run: mvn -B -U verify sonar:sonar
             -Dsonar.projectKey=indigo-iam_iam 
             -Dsonar.organization=indigo-iam 

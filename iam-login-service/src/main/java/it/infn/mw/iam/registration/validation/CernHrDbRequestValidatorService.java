@@ -121,7 +121,7 @@ public class CernHrDbRequestValidatorService extends RegistrationFieldsValidatio
             auth.getGivenName(), auth.getFamilyName(), cernPersonId));
       }
       Optional<ParticipationDTO> ep = CernHrLifecycleUtils.getMostRecentMembership(
-          voPersonDTO.get().getParticipations(), cernProperties.getExperimentName());
+          voPersonDTO.get().getParticipations(), cernProperties.getExperimentName(), clock);
 
       if (ep.isPresent() && CernHrLifecycleUtils.isActiveMembership(clock, ep.get().getEndDate())) {
         addPersonIdLabel(registrationRequest, cernPersonId);

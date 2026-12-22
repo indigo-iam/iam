@@ -53,7 +53,8 @@ import it.infn.mw.iam.test.util.oauth.SecurityContextUtils;
 @SpringBootTest(
     classes = {IamLoginService.class, CoreControllerTestSupport.class, ClockConfig.class,
         ScimRestUtilsMvc.class},
-    webEnvironment = WebEnvironment.MOCK)
+    webEnvironment = WebEnvironment.MOCK,
+    properties = "iam.user-profile.editable-fields=name,surname,email,picture")
 @AutoConfigureMockMvc
 @Transactional
 class ScimMeEndpointPatchRemoveTests {

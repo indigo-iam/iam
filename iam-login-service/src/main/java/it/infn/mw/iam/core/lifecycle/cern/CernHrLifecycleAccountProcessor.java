@@ -99,7 +99,7 @@ public class CernHrLifecycleAccountProcessor {
 
     syncAccountInformation(a, voPerson.get());
     Optional<ParticipationDTO> ep = CernHrLifecycleUtils
-      .getMostRecentMembership(voPerson.get().getParticipations(), experiment);
+      .getMostRecentMembership(voPerson.get().getParticipations(), experiment, clock);
     if (ep.isEmpty()) {
       setCernStatusLabel(a, CernStatus.EXPIRED, format(NO_PARTICIPATION_MESSAGE, experiment));
       if (a.isValid(now)) {

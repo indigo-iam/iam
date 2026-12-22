@@ -123,6 +123,18 @@ class AccountLabelsTests implements StructuredScopeTestSupportConstants {
   }
 
   @Test
+  @WithMockUser(username = "gm", roles = "GM:" + ANALYSIS_GROUP_UUID)
+  void groupManagerCanListLabelsOfUsersInManagedGroups() throws Exception {
+    mvc.perform(get(RESOURCE, TEST_UUID)).andExpect(OK);
+  }
+
+  @Test
+  @WithMockUser(username = "gm", roles = "GM:" + TEST_001_GROUP_UUID)
+  void groupManagerCannotListAttributesOfUsersInUnmanagedGroups() throws Exception {
+    mvc.perform(get(RESOURCE, TEST_UUID)).andExpect(FORBIDDEN);
+  }
+
+  @Test
   @WithMockUser(username = "test", roles = "USER")
   void managingLabelsRequiresPrivilegedUser() throws Exception {
 
