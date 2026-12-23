@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -45,6 +46,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import javax.persistence.EntityManager;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -68,8 +71,10 @@ import com.nimbusds.openid.connect.sdk.federation.entities.EntityStatement;
 import com.nimbusds.openid.connect.sdk.federation.trust.TrustChain;
 
 import it.infn.mw.iam.IamLoginService;
+import it.infn.mw.iam.api.client.service.ClientUtils;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.client.ExpiredFederationClientScheduler;
+import it.infn.mw.iam.core.oidc.FederationException;
 import it.infn.mw.iam.core.oidc.TrustChainService;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 import it.infn.mw.iam.persistence.model.ClientRelyingPartyEntity;
@@ -109,6 +114,12 @@ class FederationRegistrationControllerTests {
 
   @Autowired
   Clock clock;
+
+  @Autowired
+  ClientUtils clientUtils;
+
+  @Autowired
+  EntityManager em;
 
   @Test
   void testSuccessfullExplicitClientRegistration() throws Exception {
@@ -419,5 +430,83 @@ class FederationRegistrationControllerTests {
         clientRepo.findByEntityId(rpEC.getEntityID().getValue());
     assertTrue(newClient.isPresent());
     assertNotEquals(client.get().getClientId(), newClient.get().getClientId());
+  }
+
+  @Test
+  void testRejectedReregistrationPreservesPreviousClient() throws Exception {
+
+    TrustChain fakeChain =
+        TrustChainTestFactory.createRpToTaChain(issuer, null, REDIRECT_URI, null, null, clock);
+    EntityStatement rpEC = fakeChain.getLeafSelfStatement();
+    String rpJwt = rpEC.getSignedStatement().serialize();
+
+    // First registration succeeds; the second attempt for the SAME RP fails
+    // during trust chain validation
+    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain)
+      .thenThrow(FederationException.invalidTrustChain("Trust chain no longer valid"));
+
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andExpect(status().isOk());
+
+    Optional<ClientDetailsEntity> first = clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(first.isPresent());
+
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andDo(print())
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.error", equalTo("invalid_trust_chain")));
+
+    // The failed re-registration must NOT have invalidated the previous client
+    Optional<ClientDetailsEntity> stillThere =
+        clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(stillThere.isPresent());
+    assertEquals(first.get().getClientId(), stillThere.get().getClientId());
+  }
+
+  @Test
+  void testDuplicateEntityIdRowsAreRejectedByUniqueConstraint() throws Exception {
+
+    TrustChain fakeChain =
+        TrustChainTestFactory.createRpToTaChain(issuer, null, REDIRECT_URI, null, null, clock);
+    EntityStatement rpEC = fakeChain.getLeafSelfStatement();
+    String rpJwt = rpEC.getSignedStatement().serialize();
+
+    when(trustChainService.validateFromEntityConfiguration(any())).thenReturn(fakeChain);
+
+    // First registration
+    mvc
+      .perform(post(IAM_OIDFED_CLIENT_REGISTRATION_ENDPOINT)
+        .contentType("application/entity-statement+jwt")
+        .content(rpJwt))
+      .andExpect(status().isOk());
+
+    Optional<ClientDetailsEntity> first = clientRepo.findByEntityId(rpEC.getEntityID().getValue());
+    assertTrue(first.isPresent());
+
+    // Attempt to insert a second client for the SAME entity_id, as a racing
+    // concurrent registration would
+    ClientDetailsEntity duplicate = new ClientDetailsEntity();
+    clientUtils.setupClientDefaults(duplicate);
+    duplicate.setClientRelyingParty(
+        new ClientRelyingPartyEntity(duplicate, new Date(), rpEC.getEntityID().getValue()));
+
+    Throwable thrown = assertThrows(Throwable.class, () -> {
+      clientRepo.saveAndFlush(duplicate);
+    });
+
+    Throwable root = thrown;
+    while (root.getCause() != null && root.getCause() != root) {
+      root = root.getCause();
+    }
+
+    String message = root.getMessage();
+    assertTrue(message.contains("Unique index or primary key violation")
+        || message.contains("Duplicate entry"));
   }
 }

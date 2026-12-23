@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX unq_client_relying_party_entity_id ON client_relying_party (entity_id);

@@ -18,10 +18,10 @@ package it.infn.mw.iam.api.openid_federation;
 import static it.infn.mw.iam.core.oidc.FederationException.invalidRequest;
 
 import java.text.ParseException;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,16 +35,12 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.openid.connect.sdk.federation.entities.EntityStatement;
 import com.nimbusds.openid.connect.sdk.federation.trust.TrustChain;
 
-import it.infn.mw.iam.api.client.registration.service.ClientRegistrationService;
-import it.infn.mw.iam.api.client.service.ClientService;
 import it.infn.mw.iam.api.common.ErrorDTO;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.oidc.ExplicitClientRegistrationMapper;
 import it.infn.mw.iam.core.oidc.FederationError;
 import it.infn.mw.iam.core.oidc.FederationException;
 import it.infn.mw.iam.core.oidc.TrustChainService;
-import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
-import it.infn.mw.iam.persistence.repository.client.IamClientRepository;
 
 @RestController
 @Profile("openid-federation")
@@ -54,22 +50,18 @@ public class FederationRegistrationController {
   private String issuer;
 
   private final TrustChainService trustChainService;
-  private final ClientRegistrationService clientRegistrationService;
   private final FederationResponseBuilder federationResponseBuilder;
-  private final IamClientRepository clientRepo;
-  private final ClientService clientService;
   private final ExplicitClientRegistrationMapper clientMapper;
+  private final FederationClientLifecycleService clientLifecycleService;
 
   public FederationRegistrationController(TrustChainService trustChainService,
-      ClientRegistrationService clientRegistrationService,
-      FederationResponseBuilder federationResponseBuilder, IamClientRepository clientRepo,
-      ClientService clientService, ExplicitClientRegistrationMapper clientMapper) {
+      FederationResponseBuilder federationResponseBuilder,
+      ExplicitClientRegistrationMapper clientMapper,
+      FederationClientLifecycleService clientLifecycleService) {
     this.trustChainService = trustChainService;
-    this.clientRegistrationService = clientRegistrationService;
     this.federationResponseBuilder = federationResponseBuilder;
-    this.clientRepo = clientRepo;
-    this.clientService = clientService;
     this.clientMapper = clientMapper;
+    this.clientLifecycleService = clientLifecycleService;
   }
 
   @PostMapping(value = "/iam/api/oid-fed/client-registration",
@@ -86,9 +78,6 @@ public class FederationRegistrationController {
       throw invalidRequest(e.getMessage());
     }
 
-    Optional<ClientDetailsEntity> existingClient =
-        clientRepo.findByEntityId(rpRequest.getEntityID().getValue());
-
     // 2. Verify that aud == issuer (OP)
     if (!issuer.equals(rpRequest.getClaimsSet().getAudience().get(0).getValue())) {
       throw invalidRequest("Invalid audience");
@@ -101,17 +90,18 @@ public class FederationRegistrationController {
     RegisteredClientDTO dtoClient = clientMapper.createClientDtoFromRpMetadata(rpRequest);
     dtoClient.setExpiration(trustChain.resolveExpirationTime());
 
-    // 5. Register the client by using the already existing service
-    RegisteredClientDTO registeredClient =
-        clientRegistrationService.registerClient(dtoClient, null);
+    // 5. Invalidate the previous registration for this entity_id (if any) and
+    // register the new client, in a single transaction
+    RegisteredClientDTO registeredClient;
+    try {
+      registeredClient = clientLifecycleService
+        .invalidateAndRegister(rpRequest.getEntityID().getValue(), dtoClient);
+    } catch (DataIntegrityViolationException e) {
+      throw invalidRequest("Concurrent client registration detected, please retry the request", e);
+    }
 
     // 6. Build the response (Entity Statement)
     String jwt = federationResponseBuilder.build(registeredClient, trustChain);
-
-    // 7. Invalidate previous client if present
-    if (existingClient.isPresent()) {
-      clientService.deleteClient(existingClient.get());
-    }
 
     return ResponseEntity.ok()
       .contentType(MediaType.valueOf("application/explicit-registration-response+jwt"))
