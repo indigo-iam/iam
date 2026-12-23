@@ -15,7 +15,6 @@
  */
 package it.infn.mw.iam.test.oauth;
 
-import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -45,58 +44,62 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 
-@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
-                "task.wellKnownCacheCleanupPeriodSecs=2" })
+@SpringBootTest(properties = {"cache.enabled=true", "cache.redis.enabled=false",
+    "task.wellKnownCacheCleanupPeriodSecs=2"})
 @AutoConfigureMockMvc
 @Transactional
 public class WellKnownCacheTests {
 
-        protected static final String REMOTE_ISSUER = "https://example.com";
-        protected static final String URL = REMOTE_ISSUER + "/.well-known/openid-configuration";
+  protected static final String REMOTE_ISSUER = "https://example.com";
+  protected static final String URL = REMOTE_ISSUER + "/.well-known/openid-configuration";
 
-        private String endpoint = "/" + IamDiscoveryEndpoint.OPENID_CONFIGURATION_URL;
+  private String endpoint = "/" + IamDiscoveryEndpoint.OPENID_CONFIGURATION_URL;
 
-        private static final String SYSTEM_SCOPE_0 = "new-scope0";
-        private static final String SYSTEM_SCOPE_1 = "new-scope1";
+  private static final String SYSTEM_SCOPE_0 = "new-scope0";
+  private static final String SYSTEM_SCOPE_1 = "new-scope1";
 
-        @Autowired
-        private MockMvc mvc;
+  @Autowired
+  private MockMvc mvc;
 
-        @Autowired
-        private SystemScopeService scopeService;
+  @Autowired
+  private SystemScopeService scopeService;
 
-        @MockBean
-        private RestTemplate restTemplate;
+  @MockBean
+  private RestTemplate restTemplate;
 
-        @Autowired
-        private CacheManager cacheManager;
+  @Autowired
+  private CacheManager cacheManager;
 
-        @BeforeEach
-        void clearCache() {
-                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
-                assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
-        }
+  @BeforeEach
+  void clearCache() {
+    cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
+    assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
+  }
 
-        @Test
-        void testWellKnownCacheExpiresAndRepopulates() throws Exception {
-                Cache cache = cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY);
-                assertNotNull(cache);
-                scopeService.create(new SystemScope(SYSTEM_SCOPE_0));
+  @Test
+  void testWellKnownCacheExpiresAndRepopulates() throws Exception {
+    Cache cache = cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY);
+    assertNotNull(cache);
+    scopeService.create(new SystemScope(SYSTEM_SCOPE_0));
 
-                mvc.perform(get(endpoint))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)));
-                assertNotNull(cache.get(SimpleKey.EMPTY));
+    mvc.perform(get(endpoint))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)));
+    assertNotNull(cache.get(SimpleKey.EMPTY));
 
-                // Observe expiration without clearing the cache or triggering a reload.
-                await().atMost(10, TimeUnit.SECONDS)
-                                .untilAsserted(() -> assertNull(cache.get(SimpleKey.EMPTY)));
+    // Observe expiration without clearing the cache or triggering a reload.
+    long start = System.nanoTime();
+    while (cache.get(SimpleKey.EMPTY) != null
+        && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10)) {
+      TimeUnit.MILLISECONDS.sleep(50);
+    }
+    assertNull(cache.get(SimpleKey.EMPTY), "Well-known cache entry did not expire within 10s");
 
-                scopeService.create(new SystemScope(SYSTEM_SCOPE_1));
-                mvc.perform(get(endpoint))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)))
-                                .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_1)));
-                assertNotNull(cache.get(SimpleKey.EMPTY));
-        }
+    scopeService.create(new SystemScope(SYSTEM_SCOPE_1));
+    mvc.perform(get(endpoint))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)))
+      .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_1)));
+    assertNotNull(cache.get(SimpleKey.EMPTY));
+  }
 }
