@@ -17,10 +17,14 @@ package it.infn.mw.iam.persistence.repository.client;
 
 import static javax.persistence.criteria.JoinType.LEFT;
 
+import javax.persistence.criteria.Subquery;
+
 import org.springframework.data.jpa.domain.Specification;
 
 import it.infn.mw.iam.api.client.search.ClientSearchForm;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
+import it.infn.mw.iam.persistence.model.IamAccount;
+import it.infn.mw.iam.persistence.model.IamAccountClient;
 
 public class ClientSpecs {
   static final String CLIENT_ID = "clientId";
@@ -31,7 +35,7 @@ public class ClientSpecs {
   static final String GRANT_TYPES = "grantTypes";
   static final String REDIRECT_URIS = "redirectUris";
   static final String ACCOUNT = "account";
-  static final String CLIENT = "account";
+  static final String CLIENT = "client";
   static final String USERNAME = "username";
 
   public enum SearchType {
@@ -52,34 +56,30 @@ public class ClientSpecs {
 
   public static Specification<ClientDetailsEntity> fromSearchForm(ClientSearchForm searchForm) {
 
-    Specification<ClientDetailsEntity> spec;
-
-    switch (searchForm.getSearchType()) {
-      case contacts:
-        spec = hasContactLike(searchForm.getSearch());
-        break;
-      case scope:
-        spec = hasScopeLike(searchForm.getSearch());
-        break;
-      case grantType:
-        spec = hasGrantTypeLike(searchForm.getSearch());
-        break;
-      case redirectUri:
-        spec = hasRedirectUriLike(searchForm.getSearch());
-        break;
-      case name:
-      default:
-        spec =
-            hasClientIdLike(searchForm.getSearch()).or(hasClientNameLike(searchForm.getSearch()));
-    }
-
-    if (searchForm.isDrOnly()) {
-      spec = isDynamicallyRegistered().and(spec);
-    }
-
-    return spec;
+    Specification<ClientDetailsEntity> spec =
+        matches(searchForm.getSearchType(), searchForm.getSearch());
+    return searchForm.isDrOnly() ? isDynamicallyRegistered().and(spec) : spec;
   }
 
+  public static Specification<ClientDetailsEntity> matches(SearchType type, String search) {
+    return switch (type) {
+      case contacts -> hasContactLike(search);
+      case scope -> hasScopeLike(search);
+      case grantType -> hasGrantTypeLike(search);
+      case redirectUri -> hasRedirectUriLike(search);
+      case name -> hasClientIdLike(search).or(hasClientNameLike(search));
+    };
+  }
+
+  public static Specification<ClientDetailsEntity> ownedBy(IamAccount account) {
+    return (root, query, builder) -> {
+      Subquery<Long> ownership = query.subquery(Long.class);
+      var link = ownership.from(IamAccountClient.class);
+      ownership.select(link.get("id"))
+        .where(builder.equal(link.get(ACCOUNT), account), builder.equal(link.get(CLIENT), root));
+      return builder.exists(ownership);
+    };
+  }
 
   public static Specification<ClientDetailsEntity> isDynamicallyRegistered() {
     return (root, query, builder) -> builder.isTrue(root.get(DYNAMICALLY_REGISTERED));

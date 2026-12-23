@@ -27,12 +27,12 @@ import org.springframework.validation.annotation.Validated;
 
 import it.infn.mw.iam.api.account.AccountUtils;
 import it.infn.mw.iam.api.client.search.ClientSearchForm;
+import it.infn.mw.iam.api.client.search.OwnedClientSearchForm;
 import it.infn.mw.iam.api.client.service.ClientConverter;
 import it.infn.mw.iam.api.common.ListResponseDTO;
 import it.infn.mw.iam.api.common.PagingUtils;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.api.common.error.NoAuthenticatedUserError;
-import it.infn.mw.iam.api.common.form.PaginatedRequestForm;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 import it.infn.mw.iam.persistence.model.IamAccount;
 import it.infn.mw.iam.persistence.model.IamAccountClient;
@@ -83,6 +83,11 @@ public class DefaultClientSearchService implements ClientSearchService {
         clientSearchForm.getStartIndex(), MAX_PAGE_SIZE, parseSortParameters(clientSearchForm));
 
     Specification<ClientDetailsEntity> spec = ClientSpecs.fromSearchForm(clientSearchForm);
+    return searchClients(spec, pageable);
+  }
+
+  private ListResponseDTO<RegisteredClientDTO> searchClients(
+      Specification<ClientDetailsEntity> spec, Pageable pageable) {
     Page<ClientDetailsEntity> pagedResults = clientRepo.findAll(spec, pageable);
 
     ListResponseDTO.Builder<RegisteredClientDTO> resultBuilder = ListResponseDTO.builder();
@@ -97,7 +102,15 @@ public class DefaultClientSearchService implements ClientSearchService {
   }
 
   private ListResponseDTO<RegisteredClientDTO> findClientsByAccount(IamAccount account,
-      PaginatedRequestForm form) {
+      OwnedClientSearchForm form) {
+    if (form.getSearch() != null && !form.getSearch().isBlank()) {
+      Specification<ClientDetailsEntity> spec = ClientSpecs.ownedBy(account)
+        .and(ClientSpecs.matches(form.getSearchType(), form.getSearch()));
+      Pageable page = PagingUtils.buildPageRequest(form.getCount(), form.getStartIndex(),
+          MAX_PAGE_SIZE, Sort.by("clientId"));
+      return searchClients(spec, page);
+    }
+
     Pageable pageable =
         PagingUtils.buildPageRequest(form.getCount(), form.getStartIndex(), MAX_PAGE_SIZE);
 
@@ -116,7 +129,7 @@ public class DefaultClientSearchService implements ClientSearchService {
   }
 
   @Override
-  public ListResponseDTO<RegisteredClientDTO> findOwnedClients(PaginatedRequestForm form) {
+  public ListResponseDTO<RegisteredClientDTO> findOwnedClients(OwnedClientSearchForm form) {
 
     IamAccount account = accountUtils //
       .getAuthenticatedUserAccount()
@@ -127,7 +140,7 @@ public class DefaultClientSearchService implements ClientSearchService {
 
   @Override
   public ListResponseDTO<RegisteredClientDTO> findClientsOwnedByAccount(String accountId,
-      PaginatedRequestForm form) {
+      OwnedClientSearchForm form) {
 
     IamAccount account = accountUtils //
       .getByAccountId(accountId)

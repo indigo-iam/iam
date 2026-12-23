@@ -18,9 +18,9 @@ package it.infn.mw.iam.api.client.search.service;
 import javax.validation.Valid;
 
 import it.infn.mw.iam.api.client.search.ClientSearchForm;
+import it.infn.mw.iam.api.client.search.OwnedClientSearchForm;
 import it.infn.mw.iam.api.common.ListResponseDTO;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
-import it.infn.mw.iam.api.common.form.PaginatedRequestForm;
 
 public interface ClientSearchService {
 
@@ -29,6 +29,7 @@ public interface ClientSearchService {
   ListResponseDTO<RegisteredClientDTO> searchClients(
       @Valid ClientSearchForm clientSearchForm);
 
-  ListResponseDTO<RegisteredClientDTO> findOwnedClients(PaginatedRequestForm paginatedRequest);
-  ListResponseDTO<RegisteredClientDTO> findClientsOwnedByAccount(String accountId, PaginatedRequestForm paginatedRequest);
+  ListResponseDTO<RegisteredClientDTO> findOwnedClients(OwnedClientSearchForm form);
+  ListResponseDTO<RegisteredClientDTO> findClientsOwnedByAccount(String accountId,
+      OwnedClientSearchForm form);
 }

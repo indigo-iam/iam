@@ -138,6 +138,40 @@ class AccountClientEndpointTests {
 
 
   @Test
+  @WithMockUser(username = "test", authorities = {"ROLE_USER"})
+  void searchFiltersOwnedClientsBeforePagination() throws Exception {
+    IamAccount user = accountRepo.findByUsername("test").orElseThrow();
+    IamAccount admin = accountRepo.findByUsername("admin").orElseThrow();
+    var other = addNewClientFor(user, buildNewClient("alpha"));
+    var match = addNewClientFor(user, buildNewClient("target-user"));
+    var foreign = addNewClientFor(admin, buildNewClient("target-admin"));
+
+    try {
+      for (String id : new String[] {user.getUuid(), "me"}) {
+        mvc.perform(get("/iam/account/{id}/clients", id).param("search", "target")
+          .param("searchType", "name").param("count", "1").param("accountId", admin.getUuid()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.totalResults", is(1)))
+          .andExpect(jsonPath("$.Resources[0].client_id", is("target-user")));
+
+        mvc.perform(get("/iam/account/{id}/clients", id).param("search", "target")
+          .param("searchType", "scope"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.Resources", is(empty())));
+
+        mvc.perform(get("/iam/account/{id}/clients", id).param("search", ""))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.totalResults", is(2)));
+      }
+    } finally {
+      for (var link : new IamAccountClient[] {other, match, foreign}) {
+        accountClientRepo.delete(link);
+        clientRepo.delete(link.getClient());
+      }
+    }
+  }
+
+  @Test
   void anonymousAccessToMyClientsEndpointFailsTest() throws Exception {
     mvc.perform(get("/iam/account/me/clients")).andDo(print()).andExpect(status().isUnauthorized());
   }
