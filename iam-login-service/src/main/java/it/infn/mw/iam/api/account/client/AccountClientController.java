@@ -29,13 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.annotation.JsonView;
 
+import it.infn.mw.iam.api.client.search.OwnedClientSearchForm;
 import it.infn.mw.iam.api.client.search.service.ClientSearchService;
 import it.infn.mw.iam.api.common.ClientViews;
 import it.infn.mw.iam.api.common.ErrorDTO;
 import it.infn.mw.iam.api.common.ListResponseDTO;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.api.common.error.NoAuthenticatedUserError;
-import it.infn.mw.iam.api.common.form.PaginatedRequestForm;
 
 @RestController
 public class AccountClientController {
@@ -51,7 +51,7 @@ public class AccountClientController {
   @JsonView(ClientViews.NoSecretManagementRegistration.class)
   @PreAuthorize("hasRole('USER')")
   @GetMapping("/iam/account/me/clients")
-  public ListResponseDTO<RegisteredClientDTO> getOwnedClients(@Validated PaginatedRequestForm form,
+  public ListResponseDTO<RegisteredClientDTO> getOwnedClients(@Validated OwnedClientSearchForm form,
       final BindingResult validationResult) {
 
     handleValidationError(INVALID_PAGINATION_REQUEST, validationResult);
@@ -62,7 +62,7 @@ public class AccountClientController {
   @PreAuthorize("#iam.hasScope('iam:admin.read') or #iam.hasDashboardRole('ROLE_ADMIN') or #iam.isUser(#id)")
   @GetMapping("/iam/account/{id}/clients")
   public ListResponseDTO<RegisteredClientDTO> getClientsOwnedByAccount(@PathVariable String id,
-      @Validated PaginatedRequestForm form, final BindingResult validationResult) {
+      @Validated OwnedClientSearchForm form, final BindingResult validationResult) {
 
     handleValidationError(INVALID_PAGINATION_REQUEST, validationResult);
     return clientSearchService.findClientsOwnedByAccount(id, form);
