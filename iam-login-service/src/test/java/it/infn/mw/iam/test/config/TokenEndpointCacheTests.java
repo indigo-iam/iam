@@ -16,6 +16,7 @@
 package it.infn.mw.iam.test.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -63,21 +64,32 @@ class TokenEndpointCacheTests {
   }
 
   @Test
-  void optInEnablesAllThreeLocalCaches() {
-    check(runner.withPropertyValues("cache.token-endpoint-cache-enabled=true"), true, true);
+  void explicitZeroDisablesAllThreeCaches() {
+    check(runner.withPropertyValues("cache.token-endpoint-cache-ttl-secs=0"), false, true);
+  }
+
+  @Test
+  void negativeTtlFailsAtStartup() {
+    runner.withPropertyValues("cache.token-endpoint-cache-ttl-secs=-1")
+      .run(context -> assertNotNull(context.getStartupFailure()));
+  }
+
+  @Test
+  void positiveTtlEnablesAllThreeLocalCaches() {
+    check(runner.withPropertyValues("cache.token-endpoint-cache-ttl-secs=60"), true, true);
   }
 
   @Test
   void globalDisableTakesPrecedence() {
     check(
-        runner.withPropertyValues("cache.enabled=false", "cache.token-endpoint-cache-enabled=true"),
+        runner.withPropertyValues("cache.enabled=false", "cache.token-endpoint-cache-ttl-secs=60"),
         false, false);
   }
 
   @Test
   void redisSelectionDoesNotCreateDynamicCaches() {
     check(runner
-      .withPropertyValues("cache.redis.enabled=true", "cache.token-endpoint-cache-enabled=true")
+      .withPropertyValues("cache.redis.enabled=true", "cache.token-endpoint-cache-ttl-secs=60")
       .withBean(CacheManager.class, ConcurrentMapCacheManager::new), false, false);
   }
 

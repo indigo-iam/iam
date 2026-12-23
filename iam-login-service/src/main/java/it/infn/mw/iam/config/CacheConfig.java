@@ -52,7 +52,7 @@ public class CacheConfig {
   // create a cache dynamically. Leave the default manager for existing caches.
   @Bean(TOKEN_CACHE_RESOLVER)
   SimpleCacheResolver tokenEndpointCacheResolver(CacheManager manager) {
-    boolean enabled = cacheProps.isEnabled() && cacheProps.isTokenEndpointCacheEnabled()
+    boolean enabled = cacheProps.isEnabled() && cacheProps.getTokenEndpointCacheTtlSecs() > 0
         && !cacheProps.getRedis().isEnabled() && manager instanceof CaffeineCacheManager;
     return new SimpleCacheResolver(enabled ? manager : new NoOpCacheManager());
   }
@@ -90,26 +90,28 @@ public class CacheConfig {
           .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
           .build());
 
-    if (cacheProps.isTokenEndpointCacheEnabled()) {
+    if (cacheProps.getTokenEndpointCacheTtlSecs() > 0) {
+      Duration ttl = Duration.ofSeconds(cacheProps.getTokenEndpointCacheTtlSecs());
+
       // System scopes, single entry
       cacheManager.registerCustomCache(IamSystemScopeService.CACHE_NAME,
           Caffeine.newBuilder()
             .maximumSize(1)
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .expireAfterWrite(ttl)
             .build());
 
       // Clients cache
       cacheManager.registerCustomCache(DefaultClientService.CACHE_NAME,
           Caffeine.newBuilder()
             .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .expireAfterWrite(ttl)
             .build());
 
       // Refresh tokens cache
       cacheManager.registerCustomCache(CachedRefreshTokenStore.CACHE_NAME,
           Caffeine.newBuilder()
             .maximumSize(cacheProps.getDefaultCacheSize())
-            .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
+            .expireAfterWrite(ttl)
             .build());
     }
 

@@ -219,7 +219,8 @@ cache:
   enabled: ${IAM_CACHE_ENABLED:true}
   # Cross-request client, refresh token and system scope caches (Caffeine only).
   # Each pod may retain stale data until expiry. Ignored when Redis is selected.
-  token-endpoint-cache-enabled: ${IAM_TOKEN_ENDPOINT_CACHE_ENABLED:false}
+  # Zero disables these three caches. Positive values set the TTL after each write.
+  token-endpoint-cache-ttl-secs: ${IAM_TOKEN_ENDPOINT_CACHE_TTL_SECS:0}
   oidc-discovery-cleanup-period-secs: ${IAM_OIDC_DISCOVERY_CLEANUP_PERIOD_SECS:86400}
   well-known-cleanup-period-secs: ${IAM_WELL_KNOWN_CLEANUP_PERIOD_SECS:300}
   default-cleanup-period-secs: ${IAM_DEFAULT_CLEANUP_PERIOD_SECS:60}

@@ -44,7 +44,7 @@ import it.infn.mw.iam.test.util.oidc.OidcMockMvcTestSupport;
 
 @SuppressWarnings("deprecation")
 @Transactional
-@TestPropertySource(properties = "cache.token-endpoint-cache-enabled=true")
+@TestPropertySource(properties = "cache.token-endpoint-cache-ttl-secs=60")
 public class ClientCredentialsFlowCacheTests extends OidcMockMvcTestSupport {
 
     @SpyBean

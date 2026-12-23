@@ -56,7 +56,7 @@ import it.infn.mw.iam.test.util.oidc.OidcMockMvcTestSupport;
 
 @SuppressWarnings("deprecation")
 @IamMockMvcIntegrationTest
-@SpringBootTest(classes = { IamLoginService.class }, webEnvironment = WebEnvironment.MOCK, properties = { "cache.token-endpoint-cache-enabled=true",
+@SpringBootTest(classes = { IamLoginService.class }, webEnvironment = WebEnvironment.MOCK, properties = { "cache.token-endpoint-cache-ttl-secs=60",
                 "iam.access_token.include_scope=true" })
 public class RefreshTokenFlowCacheTests extends OidcMockMvcTestSupport {
 

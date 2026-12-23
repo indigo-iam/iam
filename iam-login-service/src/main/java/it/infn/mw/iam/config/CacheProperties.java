@@ -38,14 +38,17 @@ public class CacheProperties {
 
   private boolean enabled = true;
 
-  private boolean tokenEndpointCacheEnabled;
+  private long tokenEndpointCacheTtlSecs = 0;
 
-  public boolean isTokenEndpointCacheEnabled() {
-    return tokenEndpointCacheEnabled;
+  public long getTokenEndpointCacheTtlSecs() {
+    return tokenEndpointCacheTtlSecs;
   }
 
-  public void setTokenEndpointCacheEnabled(boolean enabled) {
-    this.tokenEndpointCacheEnabled = enabled;
+  public void setTokenEndpointCacheTtlSecs(long ttl) {
+    if (ttl < 0) {
+      throw new IllegalArgumentException("cache.token-endpoint-cache-ttl-secs must be non-negative");
+    }
+    this.tokenEndpointCacheTtlSecs = ttl;
   }
 
   private long oidcDiscoveryCleanupPeriodSecs = 86400;
