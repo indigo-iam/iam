@@ -15,15 +15,18 @@
  */
 package it.infn.mw.iam.test.oauth;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +38,6 @@ import it.infn.mw.iam.persistence.model.SystemScope;
 import it.infn.mw.iam.core.web.wellknown.IamDiscoveryEndpoint;
 import it.infn.mw.iam.core.web.wellknown.IamWellKnownInfoProvider;
 
-import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,7 +45,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 
-@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false" })
+@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
+                "task.wellKnownCacheCleanupPeriodSecs=2" })
 @AutoConfigureMockMvc
 @Transactional
 public class WellKnownCacheTests {
@@ -75,49 +78,25 @@ public class WellKnownCacheTests {
         }
 
         @Test
-        void testWellKnownCachePopulationAndEviction() throws Exception {
-
-                // Before being populated:
-                assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
-
-                SystemScope scope = new SystemScope(SYSTEM_SCOPE_0);
-                scopeService.create(scope);
+        void testWellKnownCacheExpiresAndRepopulates() throws Exception {
+                Cache cache = cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY);
+                assertNotNull(cache);
+                scopeService.create(new SystemScope(SYSTEM_SCOPE_0));
 
                 mvc.perform(get(endpoint))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.scopes_supported").exists())
-                                .andExpect(jsonPath("$.scopes_supported").isArray())
                                 .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)));
+                assertNotNull(cache.get(SimpleKey.EMPTY));
 
-                // After being populated:
-                assertNotNull(
-                                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
+                // Observe expiration without clearing the cache or triggering a reload.
+                await().atMost(10, TimeUnit.SECONDS)
+                                .untilAsserted(() -> assertNull(cache.get(SimpleKey.EMPTY)));
 
-                scope = new SystemScope(SYSTEM_SCOPE_1);
-                scopeService.create(scope);
-
-                // Still getting the cached value, i.e. not updated
+                scopeService.create(new SystemScope(SYSTEM_SCOPE_1));
                 mvc.perform(get(endpoint))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.scopes_supported").exists())
-                                .andExpect(jsonPath("$.scopes_supported").isArray())
-                                .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)))
-                                .andExpect(jsonPath("$.scopes_supported", not(SYSTEM_SCOPE_1)));
-
-                // Emphasizing it's the cached used
-                assertNotNull(
-                                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
-
-                // Force a miss without waiting for the configured TTL.
-                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
-                assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
-
-                // Calling endpoint and verifying the values are updated
-                mvc.perform(get(endpoint))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.scopes_supported").exists())
-                                .andExpect(jsonPath("$.scopes_supported").isArray())
                                 .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)))
                                 .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_1)));
+                assertNotNull(cache.get(SimpleKey.EMPTY));
         }
 }
