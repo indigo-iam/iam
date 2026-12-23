@@ -17,6 +17,7 @@ package it.infn.mw.iam.config;
 
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.cache.CacheManager;
@@ -42,7 +43,16 @@ public class CacheConfig {
 
   public static final String TOKEN_CACHE_RESOLVER = "tokenEndpointCacheResolver";
 
-  private CacheProperties cacheProps;
+  private final CacheProperties cacheProps;
+  private Duration wellKnownTtl = Duration.ofSeconds(300);
+
+  @Value("${task.wellKnownCacheCleanupPeriodSecs:300}")
+  void setWellKnownTtl(long seconds) {
+    if (seconds <= 0) {
+      throw new IllegalArgumentException("task.wellKnownCacheCleanupPeriodSecs must be positive");
+    }
+    wellKnownTtl = Duration.ofSeconds(seconds);
+  }
 
   CacheConfig(CacheProperties cacheProps) {
     this.cacheProps = cacheProps;
@@ -69,13 +79,17 @@ public class CacheConfig {
     CaffeineCacheManager cacheManager = new CaffeineCacheManager();
 
     cacheManager.registerCustomCache(IamWellKnownInfoProvider.CACHE_KEY,
-        Caffeine.newBuilder().build());
+        Caffeine.newBuilder().maximumSize(1).expireAfterWrite(wellKnownTtl).build());
 
     cacheManager.registerCustomCache(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY,
-        Caffeine.newBuilder().build());
+        Caffeine.newBuilder()
+          .maximumSize(cacheProps.getDefaultCacheSize())
+          .expireAfterWrite(Duration.ofSeconds(cacheProps.getScopeMatcherCleanupPeriodSecs()))
+          .build());
 
     cacheManager.registerCustomCache(DefaultOidcDiscoveryService.CACHE_NAME,
         Caffeine.newBuilder()
+          .maximumSize(cacheProps.getDefaultCacheSize())
           .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
           .build());
 
@@ -104,9 +118,12 @@ public class CacheConfig {
             .build());
     }
 
-    /* Access tokens by default expire in 1h */
+    Caffeine<Object, Object> signatures = Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(1));
+    if (cacheProps.getSignatureValidationCacheSize() > 0) {
+      signatures.maximumSize(cacheProps.getSignatureValidationCacheSize());
+    }
     cacheManager.registerCustomCache(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,
-        Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(3600)).build());
+        signatures.build());
 
     return cacheManager;
   }
@@ -118,7 +135,9 @@ public class CacheConfig {
     RedisCacheConfiguration config =
         RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues();
 
-    return builder -> builder.withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY, config)
+    // Older versions wrote persistent entries and cleared them on a schedule.
+    RedisCacheConfiguration wellKnown = config.prefixCacheNameWith("ttl-v1::").entryTtl(wellKnownTtl);
+    return builder -> builder.withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY, wellKnown)
       .withCacheConfiguration(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, config)
       .withCacheConfiguration(DefaultOidcDiscoveryService.CACHE_NAME,
           config.entryTtl(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs())))

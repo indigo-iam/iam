@@ -108,7 +108,7 @@ public class WellKnownCacheTests {
                 assertNotNull(
                                 cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
 
-                // The scheduled job clears the cache independently of the entry age.
+                // Force a miss without waiting for the configured TTL.
                 cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
                 assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
 

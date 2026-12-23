@@ -55,6 +55,31 @@ public class CacheProperties {
 
   private long defaultCacheSize = 1000;
 
+  private long scopeMatcherCleanupPeriodSecs = 300;
+  private long signatureValidationCacheSize = 0;
+
+  public long getScopeMatcherCleanupPeriodSecs() {
+    return scopeMatcherCleanupPeriodSecs;
+  }
+
+  public void setScopeMatcherCleanupPeriodSecs(long seconds) {
+    if (seconds <= 0) {
+      throw new IllegalArgumentException("cache.scope-matcher-cleanup-period-secs must be positive");
+    }
+    this.scopeMatcherCleanupPeriodSecs = seconds;
+  }
+
+  public long getSignatureValidationCacheSize() {
+    return signatureValidationCacheSize;
+  }
+
+  public void setSignatureValidationCacheSize(long size) {
+    if (size < 0) {
+      throw new IllegalArgumentException("cache.signature-validation-cache-size must be non-negative");
+    }
+    this.signatureValidationCacheSize = size;
+  }
+
   private RedisProperties redis = new RedisProperties();
 
   public boolean isEnabled() {

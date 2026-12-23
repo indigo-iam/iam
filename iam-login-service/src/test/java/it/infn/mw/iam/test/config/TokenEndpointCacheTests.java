@@ -23,9 +23,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -34,12 +37,16 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 import it.infn.mw.iam.api.client.service.DefaultClientService;
 import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 import it.infn.mw.iam.config.CacheConfig;
 import it.infn.mw.iam.config.CacheProperties;
 import it.infn.mw.iam.core.IamClientDetailsService;
+import it.infn.mw.iam.core.jwk.IamJWTSigningService;
+import it.infn.mw.iam.core.oauth.discovery.DefaultOidcDiscoveryService;
 import it.infn.mw.iam.core.oauth.scope.IamSystemScopeService;
 import it.infn.mw.iam.core.oauth.scope.matchers.DefaultScopeMatcherRegistry;
 import it.infn.mw.iam.core.oauth.scope.matchers.ScopeMatcherRegistry;
@@ -104,6 +111,23 @@ class TokenEndpointCacheTests {
       .withBean(CacheManager.class, ConcurrentMapCacheManager::new), false, false);
   }
 
+  @Test
+  void redisWellKnownEntriesUseLegacyTtlAndSeparatePrefix() {
+    runner.withPropertyValues("cache.redis.enabled=true", "task.wellKnownCacheCleanupPeriodSecs=17")
+      .withBean(CacheManager.class, ConcurrentMapCacheManager::new)
+      .run(context -> {
+        var builder = RedisCacheManager.builder(mock(RedisConnectionFactory.class));
+        context.getBean(RedisCacheManagerBuilderCustomizer.class).customize(builder);
+        RedisCacheManager manager = builder.build();
+        manager.afterPropertiesSet();
+        String name = IamWellKnownInfoProvider.CACHE_KEY;
+        var configs = manager.getCacheConfigurations();
+        assertEquals(Duration.ofSeconds(17), configs.get(name).getTtl());
+        assertEquals("ttl-v1::" + name + "::", configs.get(name).getKeyPrefixFor(name));
+        assertEquals(Duration.ZERO, configs.get(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY).getTtl());
+      });
+  }
+
   private void check(ApplicationContextRunner contextRunner, boolean enabled, boolean local) {
     contextRunner.run(context -> {
       CacheManager manager = context.getBean(CacheManager.class);
@@ -132,13 +156,10 @@ class TokenEndpointCacheTests {
       verify(clients).findByClientId(null);
 
       if (local) {
-        for (String name : java.util.List.of(IamWellKnownInfoProvider.CACHE_KEY,
-            DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY)) {
-          CaffeineCache cache = (CaffeineCache) manager.getCache(name);
-          assertTrue(cache.isAllowNullValues());
-          assertTrue(cache.getNativeCache().policy().eviction().isEmpty());
-          assertTrue(cache.getNativeCache().policy().expireAfterWrite().isEmpty());
-        }
+        checkPolicy(manager, IamWellKnownInfoProvider.CACHE_KEY, 1, 300);
+        checkPolicy(manager, DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, 1000, 300);
+        checkPolicy(manager, DefaultOidcDiscoveryService.CACHE_NAME, 1000, 86400);
+        checkPolicy(manager, IamJWTSigningService.SIGNATURE_VALIDATION_CACHE, 0, 3600);
       }
 
       assertTrue(store.getToken("example").isPresent());
@@ -153,5 +174,39 @@ class TokenEndpointCacheTests {
       assertEquals(enabled, manager.getCacheNames().contains(IamSystemScopeService.CACHE_NAME));
       assertEquals(local, manager.getCacheNames().contains(IamWellKnownInfoProvider.CACHE_KEY));
     });
+  }
+
+  private void checkPolicy(CacheManager manager, String name, long size, long ttl) {
+    CaffeineCache cache = (CaffeineCache) manager.getCache(name);
+    assertTrue(cache.isAllowNullValues());
+    var policy = cache.getNativeCache().policy();
+    assertEquals(ttl, policy.expireAfterWrite().orElseThrow().getExpiresAfter(TimeUnit.SECONDS));
+    if (size == 0) {
+      assertTrue(policy.eviction().isEmpty());
+    } else {
+      assertEquals(size, policy.eviction().orElseThrow().getMaximum());
+    }
+  }
+
+  @Test
+  void customPoliciesRespectLegacyWellKnownProperty() {
+    runner.withPropertyValues("task.wellKnownCacheCleanupPeriodSecs=17",
+        "cache.scope-matcher-cleanup-period-secs=23", "cache.default-cache-size=42",
+        "cache.signature-validation-cache-size=5000", "cache.oidc-discovery-cleanup-period-secs=31")
+      .run(context -> {
+        CacheManager manager = context.getBean(CacheManager.class);
+        checkPolicy(manager, IamWellKnownInfoProvider.CACHE_KEY, 1, 17);
+        checkPolicy(manager, DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, 42, 23);
+        checkPolicy(manager, DefaultOidcDiscoveryService.CACHE_NAME, 42, 31);
+        checkPolicy(manager, IamJWTSigningService.SIGNATURE_VALIDATION_CACHE, 5000, 3600);
+      });
+  }
+
+  @Test
+  void rejectInvalidCachePolicies() {
+    for (String property : java.util.List.of("task.wellKnownCacheCleanupPeriodSecs=0",
+        "cache.scope-matcher-cleanup-period-secs=0", "cache.signature-validation-cache-size=-1")) {
+      runner.withPropertyValues(property).run(context -> assertNotNull(context.getStartupFailure()));
+    }
   }
 }
