@@ -24,6 +24,7 @@ import javax.validation.constraints.Email;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Null;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
 import org.hibernate.validator.constraints.URL;
@@ -87,6 +88,12 @@ public class RegisteredClientDTO {
   @JsonView({ClientViews.Full.class, ClientViews.ClientManagement.class,
       ClientViews.DynamicRegistration.class})
   private String clientSecret;
+
+  @Pattern(regexp = "web|native", groups = {OnClientCreation.class, OnClientUpdate.class,
+      OnDynamicClientRegistration.class, OnDynamicClientUpdate.class})
+  @JsonView({ClientViews.Limited.class, ClientViews.ClientManagement.class,
+      ClientViews.NoSecretDynamicRegistration.class, ClientViews.DynamicRegistration.class})
+  private String applicationType;
 
   @Size(min = 4, max = 256,
       groups = {OnDynamicClientRegistration.class, OnClientCreation.class, OnClientUpdate.class,
@@ -305,6 +312,14 @@ public class RegisteredClientDTO {
 
   public void setClientSecret(String clientSecret) {
     this.clientSecret = clientSecret;
+  }
+
+  public String getApplicationType() {
+    return applicationType == null ? "web" : applicationType;
+  }
+
+  public void setApplicationType(String applicationType) {
+    this.applicationType = applicationType;
   }
 
   public String getClientName() {

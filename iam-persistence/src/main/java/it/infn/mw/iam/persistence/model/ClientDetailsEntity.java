@@ -81,6 +81,9 @@ public class ClientDetailsEntity implements ClientDetails {
   @Column(name = "redirect_uri")
   private Set<String> redirectUris = new HashSet<>();
 
+  @Column(name = "application_type")
+  private String applicationType;
+
   @Column(name = "client_name")
   private String clientName;
 
@@ -386,6 +389,14 @@ public class ClientDetailsEntity implements ClientDetails {
   @Override
   public Map<String, Object> getAdditionalInformation() {
     return Map.of();
+  }
+
+  public String getApplicationType() {
+    return applicationType == null ? "web" : applicationType;
+  }
+
+  public void setApplicationType(String applicationType) {
+    this.applicationType = applicationType;
   }
 
   public String getClientName() {

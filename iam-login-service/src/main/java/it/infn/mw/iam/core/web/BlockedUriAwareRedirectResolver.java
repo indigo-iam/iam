@@ -15,6 +15,10 @@
  */
 package it.infn.mw.iam.core.web;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Set;
+
 import org.springframework.security.oauth2.common.exceptions.InvalidRequestException;
 import org.springframework.security.oauth2.common.exceptions.OAuth2Exception;
 import org.springframework.security.oauth2.provider.ClientDetails;
@@ -23,9 +27,13 @@ import org.springframework.security.oauth2.provider.endpoint.DefaultRedirectReso
 import com.google.common.base.Strings;
 
 import it.infn.mw.iam.core.oauth.consent.BlockedUriService;
+import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 
 @SuppressWarnings("deprecation")
 public class BlockedUriAwareRedirectResolver extends DefaultRedirectResolver {
+
+  private static final Set<String> LOOPBACK_HOSTS =
+      Set.of("localhost", "127.0.0.1", "[::1]", "[0:0:0:0:0:0:0:1]");
 
   private final BlockedUriService blockedUriService;
   private final boolean strictMatch;
@@ -39,11 +47,58 @@ public class BlockedUriAwareRedirectResolver extends DefaultRedirectResolver {
   @Override
   public String resolveRedirect(String requestedRedirect, ClientDetails client)
       throws OAuth2Exception {
-    String redirect = super.resolveRedirect(requestedRedirect, client);
+    String registration = isStrictMatch() ? loopbackRegistration(requestedRedirect, client) : null;
+    String redirect;
+    if (registration == null) {
+      redirect = super.resolveRedirect(requestedRedirect, client);
+    } else {
+      // Keep Spring's grant checks, then check and return the actual callback.
+      super.resolveRedirect(registration, client);
+      redirect = requestedRedirect;
+    }
     if (blockedUriService.isBlockedUri(redirect)) {
       throw new InvalidRequestException("The supplied redirect_uri is not allowed on this server.");
     }
     return redirect;
+  }
+
+  // RFC 8252 sections 7.3 and 8.4. Only the port may vary for native apps.
+  private static String loopbackRegistration(String requested, ClientDetails client) {
+    if (requested == null || !(client instanceof ClientDetailsEntity entity)
+        || !"native".equals(entity.getApplicationType())) {
+      return null;
+    }
+
+    String key = withoutLoopbackPort(requested);
+    Set<String> registered = client.getRegisteredRedirectUri();
+    if (key != null && registered != null) {
+      for (String candidate : registered) {
+        if (candidate != null && key.equals(withoutLoopbackPort(candidate))) {
+          return candidate;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static String withoutLoopbackPort(String value) {
+    try {
+      URI uri = new URI(value);
+      String host = uri.getHost();
+      if (!"http".equalsIgnoreCase(uri.getScheme()) || host == null
+          || !LOOPBACK_HOSTS.contains(host) || uri.getRawUserInfo() != null
+          || uri.getRawFragment() != null || uri.getRawAuthority().endsWith(":")
+          || uri.getPort() == 0 || uri.getPort() > 65535) {
+        return null;
+      }
+
+      // Preserve scheme, host, path and query verbatim, including percent escapes.
+      int start = uri.getScheme().length() + 3;
+      return value.substring(0, start + host.length())
+          + value.substring(start + uri.getRawAuthority().length());
+    } catch (URISyntaxException e) {
+      return null;
+    }
   }
 
   @Override
