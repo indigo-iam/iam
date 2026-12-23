@@ -114,6 +114,7 @@ public class ClientConverter {
     clientDTO.setId(entity.getId());
     clientDTO.setClientId(entity.getClientId());
     clientDTO.setClientSecret(entity.getClientSecret());
+    clientDTO.setApplicationType(entity.getApplicationType());
     clientDTO.setClientName(entity.getClientName());
     clientDTO.setContacts(entity.getContacts());
     clientDTO.setGrantTypes(entity.getGrantTypes()
@@ -193,6 +194,7 @@ public class ClientConverter {
 
     client.setClientId(dto.getClientId());
     client.setClientDescription(dto.getClientDescription());
+    client.setApplicationType(dto.getApplicationType());
     client.setClientName(dto.getClientName());
     client.setClientSecret(dto.getClientSecret());
 

@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,7 @@ import it.infn.mw.iam.api.common.client.AuthorizationGrantType;
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.api.common.client.TokenEndpointAuthenticationMethod;
 import it.infn.mw.iam.core.client.IamSha256PasswordEncoder;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 import it.infn.mw.iam.persistence.repository.client.IamClientRepository;
 import it.infn.mw.iam.test.oauth.client_registration.ClientRegistrationTestSupport.ClientJsonStringBuilder;
@@ -101,6 +103,7 @@ class ClientRegistrationAPIIntegrationTests implements StructuredScopeTestSuppor
       .andExpect(CREATED)
       .andExpect(jsonPath("$.client_id").exists())
       .andExpect(jsonPath("$.client_secret").exists())
+      .andExpect(jsonPath("$.application_type").value("web"))
       .andExpect(jsonPath("$.client_name").exists())
       .andExpect(jsonPath("$.grant_types").exists())
       .andExpect(jsonPath("$.scope").exists())
@@ -458,6 +461,8 @@ class ClientRegistrationAPIIntegrationTests implements StructuredScopeTestSuppor
     assertNotNull(created.getRegistrationAccessToken());
 
     String updatedClientId = "client-id-updated";
+    payload.put("application_type", "NATIVE");
+    payload.putArray("redirect_uris").add("http://[::1]:8080/cb");
 
     mvc
       .perform(put(ClientRegistrationApiController.ENDPOINT + "/" + clientId).with(csrf())
@@ -470,7 +475,39 @@ class ClientRegistrationAPIIntegrationTests implements StructuredScopeTestSuppor
     ClientDetailsEntity updated = clientRepository.findByClientId(clientId).orElseThrow();
 
     assertEquals(clientId, updated.getClientId());
+    assertEquals(ApplicationType.NATIVE, updated.getApplicationType());
     assertTrue(clientRepository.findByClientId(updatedClientId).isEmpty());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"native", "NATIVE", "Native", "web", "WEB", "Web"})
+  void registersApplicationTypeIgnoringCase(String type) throws Exception {
+    ObjectNode payload = validAuthorizationCodeClientPayload();
+    payload.put("application_type", type);
+    ApplicationType expected = ApplicationType.fromValue(type);
+    payload.putArray("redirect_uris").add("http://127.0.0.1:8080/cb");
+
+    String response = mvc
+      .perform(post(ClientRegistrationApiController.ENDPOINT).with(csrf())
+        .contentType(APPLICATION_JSON).content(mapper.writeValueAsString(payload)))
+      .andExpect(status().isCreated())
+      .andExpect(jsonPath("$.application_type").value(expected.getValue()))
+      .andReturn().getResponse().getContentAsString();
+
+    String id = mapper.readTree(response).get("client_id").asText();
+    assertEquals(expected, clientRepository.findByClientId(id).orElseThrow().getApplicationType());
+    clientService.deleteClientByClientId(id);
+  }
+
+  @Test
+  void rejectsUnknownApplicationTypeAndNativeHttpsRedirect() throws Exception {
+    ObjectNode payload = validAuthorizationCodeClientPayload();
+    for (String type : List.of("unknown", "native", "NATIVE")) {
+      payload.put("application_type", type);
+      mvc.perform(post(ClientRegistrationApiController.ENDPOINT).with(csrf())
+        .contentType(APPLICATION_JSON).content(mapper.writeValueAsString(payload)))
+        .andExpect(status().isBadRequest());
+    }
   }
 
   private ObjectNode validAuthorizationCodeClientPayload() throws Exception {

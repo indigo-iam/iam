@@ -35,6 +35,22 @@
         </span>
     </div>
     <div class="form-group">
+        <label for="applicationType">Application type</label>
+        <select id="applicationType" name="applicationType" class="form-control"
+            ng-model="$ctrl.client.application_type" aria-describedby="applicationTypeHelp" required>
+            <option value="web">Web</option>
+            <option value="native">Native</option>
+        </select>
+        <span id="applicationTypeHelp" class="help-block">
+            Choose Native for installed applications such as desktop or command-line tools.
+            Choose Web for browser-based applications, including single-page apps.
+        </span>
+        <span class="help-block" ng-if="$ctrl.client.application_type === 'native'">
+            Use an HTTP loopback redirect URI such as <code>http://127.0.0.1/callback</code>
+            or an approved custom URI scheme. Only the loopback port can change at sign-in.
+        </span>
+    </div>
+    <div class="form-group">
         <label for="client_id">Client id</label>
         <p class="help-block" ng-if="$ctrl.newClient">
             The ID will be generated when the client is saved.

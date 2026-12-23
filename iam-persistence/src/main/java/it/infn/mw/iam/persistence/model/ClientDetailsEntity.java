@@ -49,6 +49,7 @@ import org.springframework.security.oauth2.provider.ClientDetails;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.JWKSet;
 
+import it.infn.mw.iam.persistence.model.converter.ApplicationTypeStringConverter;
 import it.infn.mw.iam.persistence.model.converter.JWKSetStringConverter;
 import it.infn.mw.iam.persistence.model.converter.JWSAlgorithmStringConverter;
 import it.infn.mw.iam.persistence.model.converter.PKCEAlgorithmStringConverter;
@@ -80,6 +81,10 @@ public class ClientDetailsEntity implements ClientDetails {
   @CollectionTable(name = "client_redirect_uri", joinColumns = @JoinColumn(name = "owner_id"))
   @Column(name = "redirect_uri")
   private Set<String> redirectUris = new HashSet<>();
+
+  @Convert(converter = ApplicationTypeStringConverter.class)
+  @Column(name = "application_type")
+  private ApplicationType applicationType;
 
   @Column(name = "client_name")
   private String clientName;
@@ -386,6 +391,14 @@ public class ClientDetailsEntity implements ClientDetails {
   @Override
   public Map<String, Object> getAdditionalInformation() {
     return Map.of();
+  }
+
+  public ApplicationType getApplicationType() {
+    return applicationType == null ? ApplicationType.WEB : applicationType;
+  }
+
+  public void setApplicationType(ApplicationType applicationType) {
+    this.applicationType = applicationType;
   }
 
   public String getClientName() {

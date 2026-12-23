@@ -30,6 +30,7 @@ import org.springframework.stereotype.Component;
 
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.oauth.consent.BlockedUriService;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 
 @Component
 @Scope("prototype")
@@ -58,7 +59,7 @@ public class ValidRedirectURIsValidator
 
     if (!Objects.isNull(value.getRedirectUris())) {
       for (String uri : value.getRedirectUris()) {
-        if (!isValid(uri, context)) {
+        if (!isValid(uri, value.getApplicationType() == ApplicationType.NATIVE, context)) {
           return false;
         }
       }
@@ -66,7 +67,7 @@ public class ValidRedirectURIsValidator
     return true;
   }
 
-  private boolean isValid(String uri, ConstraintValidatorContext context) {
+  private boolean isValid(String uri, boolean nativeApp, ConstraintValidatorContext context) {
 
     if (uri == null || uri.isBlank()) {
       return invalid(context, "Invalid redirect URI");
@@ -89,6 +90,12 @@ public class ValidRedirectURIsValidator
       return invalid(context, format("Invalid redirect URI scheme: %s", scheme));
     }
 
+    // OIDC Dynamic Client Registration section 2. Approved custom schemes
+    // have already been handled above.
+    if (nativeApp && !"http".equalsIgnoreCase(scheme)) {
+      return invalid(context, "Native clients require HTTP loopback or approved custom redirects");
+    }
+
     String host = parsedUri.getHost();
 
     if (host == null || host.isBlank()) {
@@ -97,6 +104,12 @@ public class ValidRedirectURIsValidator
 
     if ("http".equalsIgnoreCase(scheme) && !ALLOWED_HOSTS_FOR_HTTP.contains(host)) {
       return invalid(context, "Plain http redirect URIs are only allowed for loopback");
+    }
+
+    if (nativeApp && (parsedUri.getRawUserInfo() != null
+        || parsedUri.getRawAuthority().endsWith(":") || parsedUri.getPort() == 0
+        || parsedUri.getPort() > 65535)) {
+      return invalid(context, "Invalid native loopback redirect URI");
     }
 
     if (parsedUri.getFragment() != null) {

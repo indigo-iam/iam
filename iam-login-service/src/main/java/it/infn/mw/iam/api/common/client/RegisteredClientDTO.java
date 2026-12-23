@@ -50,6 +50,7 @@ import it.infn.mw.iam.api.client.registration.validation.ValidPostLogoutRedirect
 import it.infn.mw.iam.api.client.registration.validation.ValidRedirectURIs;
 import it.infn.mw.iam.api.client.registration.validation.ValidTokenEndpointAuthMethod;
 import it.infn.mw.iam.api.common.ClientViews;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 import it.infn.mw.iam.persistence.model.PKCEAlgorithm;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
@@ -87,6 +88,10 @@ public class RegisteredClientDTO {
   @JsonView({ClientViews.Full.class, ClientViews.ClientManagement.class,
       ClientViews.DynamicRegistration.class})
   private String clientSecret;
+
+  @JsonView({ClientViews.Limited.class, ClientViews.ClientManagement.class,
+      ClientViews.NoSecretDynamicRegistration.class, ClientViews.DynamicRegistration.class})
+  private ApplicationType applicationType;
 
   @Size(min = 4, max = 256,
       groups = {OnDynamicClientRegistration.class, OnClientCreation.class, OnClientUpdate.class,
@@ -305,6 +310,14 @@ public class RegisteredClientDTO {
 
   public void setClientSecret(String clientSecret) {
     this.clientSecret = clientSecret;
+  }
+
+  public ApplicationType getApplicationType() {
+    return applicationType == null ? ApplicationType.WEB : applicationType;
+  }
+
+  public void setApplicationType(ApplicationType applicationType) {
+    this.applicationType = applicationType;
   }
 
   public String getClientName() {

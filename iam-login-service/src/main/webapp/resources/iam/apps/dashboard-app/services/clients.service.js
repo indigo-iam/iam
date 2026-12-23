@@ -172,6 +172,7 @@
             var newClient =
             {
                 client_name: "Change me please!",
+                application_type: "web",
                 grant_types: ["authorization_code"],
                 redirect_uris: ["http://localhost/example"],
                 scope: Utils.defaultScopeValue(systemScopes),
