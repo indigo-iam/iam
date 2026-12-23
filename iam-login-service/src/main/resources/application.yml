@@ -221,7 +221,8 @@ cache:
   # Each pod may retain stale data until expiry. Ignored when Redis is selected.
   # Zero disables these three caches. Positive values set the TTL after each write.
   token-endpoint-cache-ttl-secs: ${IAM_TOKEN_ENDPOINT_CACHE_TTL_SECS:0}
-  scope-matcher-cleanup-period-secs: ${IAM_SCOPE_MATCHER_CACHE_CLEANUP_PERIOD_SECS:300}
+  # Zero disables time-based expiration only. The local cache size limit still applies.
+  scope-matcher-cleanup-period-secs: ${IAM_SCOPE_MATCHER_CACHE_CLEANUP_PERIOD_SECS:0}
   # Zero keeps the one-hour signature cache without a size limit.
   signature-validation-cache-size: ${IAM_SIGNATURE_VALIDATION_CACHE_SIZE:0}
   # Local limit per cache for scope matchers, OIDC discovery, clients and refresh tokens.

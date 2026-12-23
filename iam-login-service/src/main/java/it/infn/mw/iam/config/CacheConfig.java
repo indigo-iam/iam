@@ -81,11 +81,13 @@ public class CacheConfig {
     cacheManager.registerCustomCache(IamWellKnownInfoProvider.CACHE_KEY,
         Caffeine.newBuilder().maximumSize(1).expireAfterWrite(wellKnownTtl).build());
 
-    cacheManager.registerCustomCache(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY,
-        Caffeine.newBuilder()
-          .maximumSize(cacheProps.getDefaultCacheSize())
-          .expireAfterWrite(Duration.ofSeconds(cacheProps.getScopeMatcherCleanupPeriodSecs()))
-          .build());
+    Caffeine<Object, Object> matchers =
+        Caffeine.newBuilder().maximumSize(cacheProps.getDefaultCacheSize());
+    long matcherTtl = cacheProps.getScopeMatcherCleanupPeriodSecs();
+    if (matcherTtl > 0) {
+      matchers.expireAfterWrite(Duration.ofSeconds(matcherTtl));
+    }
+    cacheManager.registerCustomCache(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, matchers.build());
 
     cacheManager.registerCustomCache(DefaultOidcDiscoveryService.CACHE_NAME,
         Caffeine.newBuilder()

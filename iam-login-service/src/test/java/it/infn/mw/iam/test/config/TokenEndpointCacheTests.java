@@ -157,7 +157,7 @@ class TokenEndpointCacheTests {
 
       if (local) {
         checkPolicy(manager, IamWellKnownInfoProvider.CACHE_KEY, 1, 300);
-        checkPolicy(manager, DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, 1000, 300);
+        checkPolicy(manager, DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, 1000, 0);
         checkPolicy(manager, DefaultOidcDiscoveryService.CACHE_NAME, 1000, 86400);
         checkPolicy(manager, IamJWTSigningService.SIGNATURE_VALIDATION_CACHE, 0, 3600);
       }
@@ -180,12 +180,24 @@ class TokenEndpointCacheTests {
     CaffeineCache cache = (CaffeineCache) manager.getCache(name);
     assertTrue(cache.isAllowNullValues());
     var policy = cache.getNativeCache().policy();
-    assertEquals(ttl, policy.expireAfterWrite().orElseThrow().getExpiresAfter(TimeUnit.SECONDS));
+    if (ttl == 0) {
+      assertTrue(policy.expireAfterWrite().isEmpty());
+    } else {
+      assertEquals(ttl, policy.expireAfterWrite().orElseThrow().getExpiresAfter(TimeUnit.SECONDS));
+    }
     if (size == 0) {
       assertTrue(policy.eviction().isEmpty());
     } else {
       assertEquals(size, policy.eviction().orElseThrow().getMaximum());
     }
+  }
+
+  @Test
+  void zeroScopeMatcherTtlKeepsSizeLimitWithoutExpiration() {
+    runner.withPropertyValues("cache.scope-matcher-cleanup-period-secs=0",
+        "cache.default-cache-size=42", "cache.token-endpoint-cache-ttl-secs=60")
+      .run(context -> checkPolicy(context.getBean(CacheManager.class),
+          DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, 42, 0));
   }
 
   @Test
@@ -205,7 +217,7 @@ class TokenEndpointCacheTests {
   @Test
   void rejectInvalidCachePolicies() {
     for (String property : java.util.List.of("task.wellKnownCacheCleanupPeriodSecs=0",
-        "cache.scope-matcher-cleanup-period-secs=0", "cache.signature-validation-cache-size=-1")) {
+        "cache.scope-matcher-cleanup-period-secs=-1", "cache.signature-validation-cache-size=-1")) {
       runner.withPropertyValues(property).run(context -> assertNotNull(context.getStartupFailure()));
     }
   }

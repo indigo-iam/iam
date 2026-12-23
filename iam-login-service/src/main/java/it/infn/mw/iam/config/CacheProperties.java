@@ -55,7 +55,7 @@ public class CacheProperties {
 
   private long defaultCacheSize = 1000;
 
-  private long scopeMatcherCleanupPeriodSecs = 300;
+  private long scopeMatcherCleanupPeriodSecs = 0;
   private long signatureValidationCacheSize = 0;
 
   public long getScopeMatcherCleanupPeriodSecs() {
@@ -63,8 +63,8 @@ public class CacheProperties {
   }
 
   public void setScopeMatcherCleanupPeriodSecs(long seconds) {
-    if (seconds <= 0) {
-      throw new IllegalArgumentException("cache.scope-matcher-cleanup-period-secs must be positive");
+    if (seconds < 0) {
+      throw new IllegalArgumentException("cache.scope-matcher-cleanup-period-secs must be non-negative");
     }
     this.scopeMatcherCleanupPeriodSecs = seconds;
   }
