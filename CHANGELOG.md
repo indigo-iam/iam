@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.16.1 (2026-12-23)
+
+### What's Added
+
+* (Experimental) Add JSON Patch support (RFC 6902) for `client_name` and `client_description` at `PATCH /iam/api/clients/{clientId}`
+
+### What's Changed
+
+* Honor the requested `count` in account and group searches up to 1000 results per page, keeping the default page size of 10
+* Restore support for decrypting SAML assertions with legacy OpenSAML 2
+* Centralize log sanitization to prevent log injection and reduce exposure of sensitive data in logs
+* Replace the `java-totp` dependency with an internal RFC 6238 implementation
+
 ## 1.16.0 (2026-12-10)
 
 ### What's Added
