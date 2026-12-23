@@ -57,6 +57,7 @@ import it.infn.mw.iam.api.scim.provisioning.ScimUserProvisioning;
 import it.infn.mw.iam.api.scim.updater.AccountUpdater;
 import it.infn.mw.iam.api.scim.updater.UpdaterType;
 import it.infn.mw.iam.api.scim.updater.factory.DefaultAccountUpdaterFactory;
+import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 import it.infn.mw.iam.core.user.IamAccountService;
 import it.infn.mw.iam.persistence.model.IamAccount;
 import it.infn.mw.iam.persistence.repository.IamAccountRepository;
@@ -90,18 +91,16 @@ public class ScimMeController implements ApplicationEventPublisherAware {
       PasswordEncoder passwordEncoder, OidcIdConverter oidcIdConverter,
       SamlIdConverter samlIdConverter, SshKeyConverter sshKeyConverter,
       X509CertificateConverter x509CertificateConverter, ScimUserProvisioning scimUserProvisioning,
-      UsernameValidator usernameValidator, Set<UpdaterType> enabledUpdaters,
-      AccountUtils accountUtils) {
+      UsernameValidator usernameValidator, Set<UpdaterType> enabledUpdaters, AccountUtils accountUtils, CachedRefreshTokenStore refreshTokenStore) {
 
     this.accountUtils = accountUtils;
     this.clock = clock;
     this.iamAccountRepository = accountRepository;
     this.userConverter = userConverter;
     this.enabledUpdaters = enabledUpdaters;
-    this.updatersFactory =
-        new DefaultAccountUpdaterFactory(clock, passwordEncoder, accountRepository, accountService,
-            accessTokenRepo, refreshTokenRepo, oidcIdConverter, samlIdConverter, sshKeyConverter,
-            x509CertificateConverter, usernameValidator, groupRepository);
+    this.updatersFactory = new DefaultAccountUpdaterFactory(clock, passwordEncoder, accountRepository,
+        accountService, accessTokenRepo, refreshTokenRepo, oidcIdConverter, samlIdConverter,
+        sshKeyConverter, x509CertificateConverter, usernameValidator, groupRepository, refreshTokenStore);
   }
 
   public void setApplicationEventPublisher(ApplicationEventPublisher publisher) {
