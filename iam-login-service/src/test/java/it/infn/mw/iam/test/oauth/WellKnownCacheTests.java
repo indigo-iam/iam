@@ -18,8 +18,6 @@ package it.infn.mw.iam.test.oauth;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,8 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 
-@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
-                "cache.well-known-cleanup-period-secs=1" })
+@SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false" })
 @AutoConfigureMockMvc
 @Transactional
 public class WellKnownCacheTests {
@@ -75,21 +72,6 @@ public class WellKnownCacheTests {
         void clearCache() {
                 cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
                 assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
-        }
-
-        private void waitForCacheExpiration() {
-                long timeoutNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
-
-                while (System.nanoTime() < timeoutNanos) {
-                        if (cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY)
-                                        .get(SimpleKey.EMPTY) == null) {
-                                return;
-                        }
-                        LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
-                }
-                assertNull(
-                                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY)
-                                                .get(SimpleKey.EMPTY));
         }
 
         @Test
@@ -126,10 +108,8 @@ public class WellKnownCacheTests {
                 assertNotNull(
                                 cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
 
-                // Waiting for the cache to expire
-                waitForCacheExpiration();
-
-                // Verifying the cache has expired
+                // The scheduled job clears the cache independently of the entry age.
+                cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).clear();
                 assertNull(cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY).get(SimpleKey.EMPTY));
 
                 // Calling endpoint and verifying the values are updated

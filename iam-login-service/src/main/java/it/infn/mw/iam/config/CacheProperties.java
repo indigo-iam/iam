@@ -53,10 +53,6 @@ public class CacheProperties {
 
   private long oidcDiscoveryCleanupPeriodSecs = 86400;
 
-  private long wellKnownCleanupPeriodSecs = 300;
-
-  private long defaultCleanupPeriodSecs = 60;
-
   private long defaultCacheSize = 1000;
 
   private RedisProperties redis = new RedisProperties();
@@ -75,22 +71,6 @@ public class CacheProperties {
 
   public void setOidcDiscoveryCleanupPeriodSecs(long oidcDiscoveryCleanupPeriodSecs) {
     this.oidcDiscoveryCleanupPeriodSecs = oidcDiscoveryCleanupPeriodSecs;
-  }
-
-  public long getwellKnownCleanupPeriodSecs() {
-    return wellKnownCleanupPeriodSecs;
-  }
-
-  public void setwellKnownCleanupPeriodSecs(long wellKnownCleanupPeriodSecs) {
-    this.wellKnownCleanupPeriodSecs = wellKnownCleanupPeriodSecs;
-  }
-
-  public long getDefaultCleanupPeriodSecs() {
-    return defaultCleanupPeriodSecs;
-  }
-
-  public void setDefaultCleanupPeriodSecs(long defaultCleanupPeriodSecs) {
-    this.defaultCleanupPeriodSecs = defaultCleanupPeriodSecs;
   }
 
   public long getDefaultCacheSize() {

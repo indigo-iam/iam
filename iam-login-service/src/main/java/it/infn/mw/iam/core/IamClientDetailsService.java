@@ -38,7 +38,7 @@ public class IamClientDetailsService implements ClientDetailsService {
   }
   
   @Cacheable(cacheNames = DefaultClientService.CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
-      key = "#clientId", unless = "#result == null")
+      key = "#clientId", condition = "#clientId != null", unless = "#result == null")
   @Override
   public ClientDetails loadClientByClientId(String clientId) throws ClientRegistrationException {
 

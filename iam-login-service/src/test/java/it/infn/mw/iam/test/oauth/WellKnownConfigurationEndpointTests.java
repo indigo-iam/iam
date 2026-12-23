@@ -56,7 +56,7 @@ import it.infn.mw.iam.core.web.wellknown.WellKnownInfoProvider;
 import it.infn.mw.iam.persistence.model.SystemScope;
 
 @SpringBootTest(classes = {IamLoginService.class}, webEnvironment = WebEnvironment.MOCK,
-    properties = "cache.well-known-cleanup-period-secs=1")
+    properties = "task.wellKnownCacheCleanupPeriodSecs=1")
 @AutoConfigureMockMvc
 @Transactional
 @ActiveProfiles({"h2-test"})

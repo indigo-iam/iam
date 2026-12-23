@@ -31,6 +31,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Import;
 
@@ -38,7 +39,13 @@ import it.infn.mw.iam.api.client.service.DefaultClientService;
 import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 import it.infn.mw.iam.config.CacheConfig;
 import it.infn.mw.iam.config.CacheProperties;
+import it.infn.mw.iam.core.IamClientDetailsService;
 import it.infn.mw.iam.core.oauth.scope.IamSystemScopeService;
+import it.infn.mw.iam.core.oauth.scope.matchers.DefaultScopeMatcherRegistry;
+import it.infn.mw.iam.core.oauth.scope.matchers.ScopeMatcherRegistry;
+import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
+import it.infn.mw.iam.persistence.repository.IamScopeRepository;
+import it.infn.mw.iam.persistence.repository.client.IamClientRepository;
 import it.infn.mw.iam.core.web.wellknown.IamWellKnownInfoProvider;
 import it.infn.mw.iam.persistence.model.OAuth2RefreshTokenEntity;
 import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
@@ -46,14 +53,18 @@ import it.infn.mw.iam.persistence.repository.IamOAuthRefreshTokenRepository;
 class TokenEndpointCacheTests {
 
   @TestConfiguration(proxyBeanMethods = false)
-  @EnableCaching
+  @EnableCaching(proxyTargetClass = true)
   @EnableConfigurationProperties
-  @Import({CacheConfig.class, CacheProperties.class, CachedRefreshTokenStore.class})
+  @Import({CacheConfig.class, CacheProperties.class, CachedRefreshTokenStore.class,
+      IamClientDetailsService.class, IamSystemScopeService.class})
   static class TestConfig {
   }
 
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner().withUserConfiguration(TestConfig.class)
+        .withBean(IamClientRepository.class, () -> mock(IamClientRepository.class))
+        .withBean(IamScopeRepository.class, () -> mock(IamScopeRepository.class))
+        .withBean(ScopeMatcherRegistry.class, () -> mock(ScopeMatcherRegistry.class))
         .withBean(IamOAuthRefreshTokenRepository.class,
             () -> mock(IamOAuthRefreshTokenRepository.class))
         .withPropertyValues("cache.enabled=true", "cache.redis.enabled=false");
@@ -101,6 +112,34 @@ class TokenEndpointCacheTests {
       OAuth2RefreshTokenEntity token = mock(OAuth2RefreshTokenEntity.class);
       when(token.getValue()).thenReturn("example");
       when(repo.findByTokenValue("example")).thenReturn(Optional.of(token));
+
+      IamClientRepository clients = context.getBean(IamClientRepository.class);
+      IamClientDetailsService details = context.getBean(IamClientDetailsService.class);
+      when(clients.findByClientId("client")).thenReturn(Optional.of(mock(ClientDetailsEntity.class)));
+      details.loadClientByClientId("client");
+      details.loadClientByClientId("client");
+      verify(clients, times(enabled ? 1 : 2)).findByClientId("client");
+
+      IamSystemScopeService scopes = context.getBean(IamSystemScopeService.class);
+      scopes.getAllUnSorted();
+      scopes.getAllUnSorted();
+      verify(context.getBean(IamScopeRepository.class), times(enabled ? 1 : 2)).findAll();
+
+      // Null keys must reach the same repository methods as before caching.
+      store.getToken(null);
+      verify(repo).findByTokenValue(null);
+      details.loadClientByClientId(null);
+      verify(clients).findByClientId(null);
+
+      if (local) {
+        for (String name : java.util.List.of(IamWellKnownInfoProvider.CACHE_KEY,
+            DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY)) {
+          CaffeineCache cache = (CaffeineCache) manager.getCache(name);
+          assertTrue(cache.isAllowNullValues());
+          assertTrue(cache.getNativeCache().policy().eviction().isEmpty());
+          assertTrue(cache.getNativeCache().policy().expireAfterWrite().isEmpty());
+        }
+      }
 
       assertTrue(store.getToken("example").isPresent());
       assertTrue(store.getToken("example").isPresent());

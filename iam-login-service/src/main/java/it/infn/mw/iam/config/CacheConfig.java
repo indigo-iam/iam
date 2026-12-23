@@ -67,26 +67,15 @@ public class CacheConfig {
   @ConditionalOnExpression("${cache.enabled} == true and ${cache.redis.enabled} == false")
   CacheManager localCacheManager() {
     CaffeineCacheManager cacheManager = new CaffeineCacheManager();
-    cacheManager.setAllowNullValues(false);
 
-    // Well-known info, single entry
     cacheManager.registerCustomCache(IamWellKnownInfoProvider.CACHE_KEY,
-        Caffeine.newBuilder()
-          .maximumSize(1)
-          .expireAfterWrite(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs()))
-          .build());
+        Caffeine.newBuilder().build());
 
-    // Scopes matchers for specific clients
     cacheManager.registerCustomCache(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY,
-        Caffeine.newBuilder()
-          .maximumSize(cacheProps.getDefaultCacheSize())
-          .expireAfterWrite(Duration.ofSeconds(cacheProps.getDefaultCleanupPeriodSecs()))
-          .build());
+        Caffeine.newBuilder().build());
 
-    // OIDC, few potential entries depending on amount of issuers
     cacheManager.registerCustomCache(DefaultOidcDiscoveryService.CACHE_NAME,
         Caffeine.newBuilder()
-          .maximumSize(cacheProps.getDefaultCacheSize())
           .expireAfterWrite(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs()))
           .build());
 
@@ -117,10 +106,7 @@ public class CacheConfig {
 
     /* Access tokens by default expire in 1h */
     cacheManager.registerCustomCache(IamJWTSigningService.SIGNATURE_VALIDATION_CACHE,
-        Caffeine.newBuilder()
-          .maximumSize(cacheProps.getDefaultCacheSize())
-          .expireAfterWrite(Duration.ofSeconds(3600))
-          .build());
+        Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(3600)).build());
 
     return cacheManager;
   }
@@ -132,9 +118,7 @@ public class CacheConfig {
     RedisCacheConfiguration config =
         RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues();
 
-    return builder -> builder
-      .withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY,
-          config.entryTtl(Duration.ofSeconds(cacheProps.getwellKnownCleanupPeriodSecs())))
+    return builder -> builder.withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY, config)
       .withCacheConfiguration(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, config)
       .withCacheConfiguration(DefaultOidcDiscoveryService.CACHE_NAME,
           config.entryTtl(Duration.ofSeconds(cacheProps.getOidcDiscoveryCleanupPeriodSecs())))

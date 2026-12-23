@@ -123,7 +123,7 @@ public class DefaultClientService implements ClientService {
 
   @Override
   @Cacheable(cacheNames = CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
-      key = "#clientId", unless = "#result == null")
+      key = "#clientId", condition = "#clientId != null", unless = "#result == null")
   public Optional<ClientDetailsEntity> findClientByClientId(String clientId) {
     return clientRepo.findByClientId(clientId);
   }
