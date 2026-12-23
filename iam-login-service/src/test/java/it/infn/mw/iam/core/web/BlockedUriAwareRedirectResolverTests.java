@@ -27,6 +27,7 @@ import org.springframework.security.oauth2.common.exceptions.InvalidRequestExcep
 import org.springframework.security.oauth2.common.exceptions.OAuth2Exception;
 
 import it.infn.mw.iam.core.oauth.consent.BlockedUriService;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 import it.infn.mw.iam.persistence.model.ClientAuthMethod;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 
@@ -39,7 +40,7 @@ class BlockedUriAwareRedirectResolverTests {
   private final ClientDetailsEntity client = new ClientDetailsEntity();
 
   BlockedUriAwareRedirectResolverTests() {
-    client.setApplicationType("native");
+    client.setApplicationType(ApplicationType.NATIVE);
     client.setTokenEndpointAuthMethod(ClientAuthMethod.NONE);
     client.setGrantTypes(Set.of("authorization_code"));
     client.setRedirectUris(Set.of("http://127.0.0.1/cb"));
@@ -89,11 +90,11 @@ class BlockedUriAwareRedirectResolverTests {
   void requiresNativeApplicationAndRedirectGrant() {
     String uri = "http://127.0.0.1:1234/cb";
     client.setApplicationType(null);
-    assertEquals("web", client.getApplicationType());
+    assertEquals(ApplicationType.WEB, client.getApplicationType());
     assertThrows(OAuth2Exception.class, () -> resolver.resolveRedirect(uri, client));
-    client.setApplicationType("web");
+    client.setApplicationType(ApplicationType.WEB);
     assertThrows(OAuth2Exception.class, () -> resolver.resolveRedirect(uri, client));
-    client.setApplicationType("native");
+    client.setApplicationType(ApplicationType.NATIVE);
     client.setGrantTypes(Set.of("client_credentials"));
     assertThrows(OAuth2Exception.class, () -> resolver.resolveRedirect(uri, client));
   }

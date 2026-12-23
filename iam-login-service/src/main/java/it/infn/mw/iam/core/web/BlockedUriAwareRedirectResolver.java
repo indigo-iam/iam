@@ -27,6 +27,7 @@ import org.springframework.security.oauth2.provider.endpoint.DefaultRedirectReso
 import com.google.common.base.Strings;
 
 import it.infn.mw.iam.core.oauth.consent.BlockedUriService;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 import it.infn.mw.iam.persistence.model.ClientDetailsEntity;
 
 @SuppressWarnings("deprecation")
@@ -65,7 +66,7 @@ public class BlockedUriAwareRedirectResolver extends DefaultRedirectResolver {
   // RFC 8252 sections 7.3 and 8.4. Only the port may vary for native apps.
   private static String loopbackRegistration(String requested, ClientDetails client) {
     if (requested == null || !(client instanceof ClientDetailsEntity entity)
-        || !"native".equals(entity.getApplicationType())) {
+        || entity.getApplicationType() != ApplicationType.NATIVE) {
       return null;
     }
 

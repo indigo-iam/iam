@@ -30,6 +30,7 @@ import org.springframework.stereotype.Component;
 
 import it.infn.mw.iam.api.common.client.RegisteredClientDTO;
 import it.infn.mw.iam.core.oauth.consent.BlockedUriService;
+import it.infn.mw.iam.persistence.model.ApplicationType;
 
 @Component
 @Scope("prototype")
@@ -58,7 +59,7 @@ public class ValidRedirectURIsValidator
 
     if (!Objects.isNull(value.getRedirectUris())) {
       for (String uri : value.getRedirectUris()) {
-        if (!isValid(uri, "native".equals(value.getApplicationType()), context)) {
+        if (!isValid(uri, value.getApplicationType() == ApplicationType.NATIVE, context)) {
           return false;
         }
       }
