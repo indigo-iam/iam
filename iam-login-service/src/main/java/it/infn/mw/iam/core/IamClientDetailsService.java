@@ -16,6 +16,8 @@
 package it.infn.mw.iam.core;
 
 
+import static it.infn.mw.iam.config.CacheConfig.TOKEN_CACHE_RESOLVER;
+
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.oauth2.provider.ClientDetails;
 import org.springframework.security.oauth2.provider.ClientDetailsService;
@@ -35,7 +37,8 @@ public class IamClientDetailsService implements ClientDetailsService {
     this.clientRepo = clientRepo;
   }
   
-  @Cacheable(cacheNames = DefaultClientService.CACHE_NAME, key = "#clientId", unless = "#result == null")
+  @Cacheable(cacheNames = DefaultClientService.CACHE_NAME, cacheResolver = TOKEN_CACHE_RESOLVER,
+      key = "#clientId", condition = "#clientId != null", unless = "#result == null")
   @Override
   public ClientDetails loadClientByClientId(String clientId) throws ClientRegistrationException {
 

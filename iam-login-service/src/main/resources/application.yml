@@ -217,10 +217,17 @@ iam:
 
 cache:
   enabled: ${IAM_CACHE_ENABLED:true}
-  oidc-discovery-cleanup-period-secs: ${IAM_OIDC_DISCOVERY_CLEANUP_PERIOD_SECS:86400}
-  well-known-cleanup-period-secs: ${IAM_WELL_KNOWN_CLEANUP_PERIOD_SECS:300}
-  default-cleanup-period-secs: ${IAM_DEFAULT_CLEANUP_PERIOD_SECS:60}
+  # Cross-request client, refresh token and system scope caches (Caffeine only).
+  # Each pod may retain stale data until expiry. Ignored when Redis is selected.
+  # Zero disables these three caches. Positive values set the TTL after each write.
+  token-endpoint-cache-ttl-secs: ${IAM_TOKEN_ENDPOINT_CACHE_TTL_SECS:0}
+  # Zero disables time-based expiration only. The local cache size limit still applies.
+  scope-matcher-cleanup-period-secs: ${IAM_SCOPE_MATCHER_CACHE_CLEANUP_PERIOD_SECS:0}
+  # Zero keeps the one-hour signature cache without a size limit.
+  signature-validation-cache-size: ${IAM_SIGNATURE_VALIDATION_CACHE_SIZE:0}
+  # Local limit per cache for scope matchers, OIDC discovery, clients and refresh tokens.
   default-cache-size: ${IAM_DEFAULT_CACHE_SIZE:1000}
+  oidc-discovery-cleanup-period-secs: ${IAM_OIDC_DISCOVERY_CLEANUP_PERIOD_SECS:86400}
   redis:
     enabled: ${IAM_CACHE_REDIS_ENABLED:false}
 
@@ -250,6 +257,8 @@ task:
   tokenCleanupPeriodMsec: ${IAM_TOKEN_CLEANUP_PERIOD_MSEC:300000}
   approvalCleanupPeriodMsec: ${IAM_APPROVAL_CLEANUP_PERIOD_MSEC:300000}
   deviceCodeCleanupPeriodMsec: ${IAM_DEVICE_CODE_CLEANUP_PERIOD_MSEC:300000}
+  # Retained for compatibility. Controls the well-known TTL after each write.
+  wellKnownCacheCleanupPeriodSecs: ${IAM_WELL_KNOWN_CACHE_CLEANUP_PERIOD_SECS:300}
 
 client-registration:
   allow-for: ${IAM_CLIENT_REGISTRATION_ALLOW_FOR:ANYONE}

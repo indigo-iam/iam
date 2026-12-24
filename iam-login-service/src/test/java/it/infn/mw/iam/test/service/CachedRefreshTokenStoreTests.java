@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.webjars.NotFoundException;
 
 @SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
-        "cache.default-cleanup-period-secs=1" })
+        "cache.token-endpoint-cache-ttl-secs=1" })
 @Transactional
 public class CachedRefreshTokenStoreTests {
 

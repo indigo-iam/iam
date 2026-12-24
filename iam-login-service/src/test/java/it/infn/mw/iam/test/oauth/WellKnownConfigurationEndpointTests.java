@@ -56,7 +56,8 @@ import it.infn.mw.iam.core.web.wellknown.WellKnownInfoProvider;
 import it.infn.mw.iam.persistence.model.SystemScope;
 
 @SpringBootTest(classes = {IamLoginService.class}, webEnvironment = WebEnvironment.MOCK,
-    properties = "cache.well-known-cleanup-period-secs=1")
+    properties = {"cache.enabled=true", "cache.redis.enabled=false",
+        "task.wellKnownCacheCleanupPeriodSecs=300"})
 @AutoConfigureMockMvc
 @Transactional
 @ActiveProfiles({"h2-test"})
@@ -198,7 +199,7 @@ class WellKnownConfigurationEndpointTests {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.scopes_supported").exists())
       .andExpect(jsonPath("$.scopes_supported").isArray())
-      .andExpect(jsonPath("$.scopes_supported", not(SYSTEM_SCOPE_1)));
+      .andExpect(jsonPath("$.scopes_supported", not(hasItem(SYSTEM_SCOPE_1))));
 
     evictWellKnownCache();
 

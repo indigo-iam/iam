@@ -38,13 +38,47 @@ public class CacheProperties {
 
   private boolean enabled = true;
 
+  private long tokenEndpointCacheTtlSecs = 0;
+
+  public long getTokenEndpointCacheTtlSecs() {
+    return tokenEndpointCacheTtlSecs;
+  }
+
+  public void setTokenEndpointCacheTtlSecs(long ttl) {
+    if (ttl < 0) {
+      throw new IllegalArgumentException("cache.token-endpoint-cache-ttl-secs must be non-negative");
+    }
+    this.tokenEndpointCacheTtlSecs = ttl;
+  }
+
   private long oidcDiscoveryCleanupPeriodSecs = 86400;
 
-  private long wellKnownCleanupPeriodSecs = 300;
-
-  private long defaultCleanupPeriodSecs = 60;
-
   private long defaultCacheSize = 1000;
+
+  private long scopeMatcherCleanupPeriodSecs = 0;
+  private long signatureValidationCacheSize = 0;
+
+  public long getScopeMatcherCleanupPeriodSecs() {
+    return scopeMatcherCleanupPeriodSecs;
+  }
+
+  public void setScopeMatcherCleanupPeriodSecs(long seconds) {
+    if (seconds < 0) {
+      throw new IllegalArgumentException("cache.scope-matcher-cleanup-period-secs must be non-negative");
+    }
+    this.scopeMatcherCleanupPeriodSecs = seconds;
+  }
+
+  public long getSignatureValidationCacheSize() {
+    return signatureValidationCacheSize;
+  }
+
+  public void setSignatureValidationCacheSize(long size) {
+    if (size < 0) {
+      throw new IllegalArgumentException("cache.signature-validation-cache-size must be non-negative");
+    }
+    this.signatureValidationCacheSize = size;
+  }
 
   private RedisProperties redis = new RedisProperties();
 
@@ -62,22 +96,6 @@ public class CacheProperties {
 
   public void setOidcDiscoveryCleanupPeriodSecs(long oidcDiscoveryCleanupPeriodSecs) {
     this.oidcDiscoveryCleanupPeriodSecs = oidcDiscoveryCleanupPeriodSecs;
-  }
-
-  public long getwellKnownCleanupPeriodSecs() {
-    return wellKnownCleanupPeriodSecs;
-  }
-
-  public void setwellKnownCleanupPeriodSecs(long wellKnownCleanupPeriodSecs) {
-    this.wellKnownCleanupPeriodSecs = wellKnownCleanupPeriodSecs;
-  }
-
-  public long getDefaultCleanupPeriodSecs() {
-    return defaultCleanupPeriodSecs;
-  }
-
-  public void setDefaultCleanupPeriodSecs(long defaultCleanupPeriodSecs) {
-    this.defaultCleanupPeriodSecs = defaultCleanupPeriodSecs;
   }
 
   public long getDefaultCacheSize() {

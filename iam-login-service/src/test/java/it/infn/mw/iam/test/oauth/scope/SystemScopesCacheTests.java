@@ -40,7 +40,7 @@ import it.infn.mw.iam.persistence.model.SystemScope;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 
 @SpringBootTest(properties = { "cache.enabled=true", "cache.redis.enabled=false",
-        "cache.default-cleanup-period-secs=1" })
+        "cache.token-endpoint-cache-ttl-secs=1" })
 @AutoConfigureMockMvc
 @Transactional
 public class SystemScopesCacheTests {
