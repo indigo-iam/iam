@@ -29,14 +29,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Ticker;
 
+import it.infn.mw.iam.api.client.service.DefaultClientService;
+import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 import it.infn.mw.iam.core.jwk.IamJWTSigningService;
 import it.infn.mw.iam.core.oauth.discovery.DefaultOidcDiscoveryService;
 import it.infn.mw.iam.core.oauth.scope.IamSystemScopeService;
 import it.infn.mw.iam.core.oauth.scope.matchers.DefaultScopeMatcherRegistry;
 import it.infn.mw.iam.core.web.wellknown.IamWellKnownInfoProvider;
-import it.infn.mw.iam.api.client.service.DefaultClientService;
-import it.infn.mw.iam.api.tokens.service.CachedRefreshTokenStore;
 
 @Configuration
 public class CacheConfig {
@@ -74,12 +75,21 @@ public class CacheConfig {
   }
 
   @Bean
+  Ticker wellKnownTicker() {
+    return Ticker.systemTicker();
+  }
+
+  @Bean
   @ConditionalOnExpression("${cache.enabled} == true and ${cache.redis.enabled} == false")
-  CacheManager localCacheManager() {
+  CacheManager localCacheManager(Ticker wellKnownTicker) {
     CaffeineCacheManager cacheManager = new CaffeineCacheManager();
 
     cacheManager.registerCustomCache(IamWellKnownInfoProvider.CACHE_KEY,
-        Caffeine.newBuilder().maximumSize(1).expireAfterWrite(wellKnownTtl).build());
+        Caffeine.newBuilder()
+          .ticker(wellKnownTicker)
+          .maximumSize(1)
+          .expireAfterWrite(wellKnownTtl)
+          .build());
 
     Caffeine<Object, Object> matchers =
         Caffeine.newBuilder().maximumSize(cacheProps.getDefaultCacheSize());
@@ -100,10 +110,7 @@ public class CacheConfig {
 
       // System scopes, single entry
       cacheManager.registerCustomCache(IamSystemScopeService.CACHE_NAME,
-          Caffeine.newBuilder()
-            .maximumSize(1)
-            .expireAfterWrite(ttl)
-            .build());
+          Caffeine.newBuilder().maximumSize(1).expireAfterWrite(ttl).build());
 
       // Clients cache
       cacheManager.registerCustomCache(DefaultClientService.CACHE_NAME,
@@ -120,7 +127,8 @@ public class CacheConfig {
             .build());
     }
 
-    Caffeine<Object, Object> signatures = Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(1));
+    Caffeine<Object, Object> signatures =
+        Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(1));
     if (cacheProps.getSignatureValidationCacheSize() > 0) {
       signatures.maximumSize(cacheProps.getSignatureValidationCacheSize());
     }
@@ -138,7 +146,8 @@ public class CacheConfig {
         RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues();
 
     // Older versions wrote persistent entries and cleared them on a schedule.
-    RedisCacheConfiguration wellKnown = config.prefixCacheNameWith("ttl-v1::").entryTtl(wellKnownTtl);
+    RedisCacheConfiguration wellKnown =
+        config.prefixCacheNameWith("ttl-v1::").entryTtl(wellKnownTtl);
     return builder -> builder.withCacheConfiguration(IamWellKnownInfoProvider.CACHE_KEY, wellKnown)
       .withCacheConfiguration(DefaultScopeMatcherRegistry.SCOPE_CACHE_KEY, config)
       .withCacheConfiguration(DefaultOidcDiscoveryService.CACHE_NAME,

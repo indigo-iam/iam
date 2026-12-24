@@ -17,6 +17,7 @@ package it.infn.mw.iam.test.oauth;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.when;
 
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +32,8 @@ import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
+
+import com.github.benmanes.caffeine.cache.Ticker;
 
 import it.infn.mw.iam.core.oauth.scope.SystemScopeService;
 import it.infn.mw.iam.persistence.model.SystemScope;
@@ -67,6 +70,9 @@ public class WellKnownCacheTests {
   @MockBean
   private RestTemplate restTemplate;
 
+  @MockBean
+  private Ticker ticker;
+
   @Autowired
   private CacheManager cacheManager;
 
@@ -80,6 +86,7 @@ public class WellKnownCacheTests {
   void testWellKnownCacheExpiresAndRepopulates() throws Exception {
     Cache cache = cacheManager.getCache(IamWellKnownInfoProvider.CACHE_KEY);
     assertNotNull(cache);
+    when(ticker.read()).thenReturn(0L);
     scopeService.create(new SystemScope(SYSTEM_SCOPE_0));
 
     mvc.perform(get(endpoint))
@@ -87,13 +94,12 @@ public class WellKnownCacheTests {
       .andExpect(jsonPath("$.scopes_supported", hasItem(SYSTEM_SCOPE_0)));
     assertNotNull(cache.get(SimpleKey.EMPTY));
 
-    // Observe expiration without clearing the cache or triggering a reload.
-    long start = System.nanoTime();
-    while (cache.get(SimpleKey.EMPTY) != null
-        && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10)) {
-      TimeUnit.MILLISECONDS.sleep(50);
-    }
-    assertNull(cache.get(SimpleKey.EMPTY), "Well-known cache entry did not expire within 10s");
+    long ttl = TimeUnit.SECONDS.toNanos(2);
+    when(ticker.read()).thenReturn(ttl - 1);
+    assertNotNull(cache.get(SimpleKey.EMPTY));
+
+    when(ticker.read()).thenReturn(ttl);
+    assertNull(cache.get(SimpleKey.EMPTY));
 
     scopeService.create(new SystemScope(SYSTEM_SCOPE_1));
     mvc.perform(get(endpoint))
