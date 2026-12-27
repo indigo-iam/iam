@@ -577,6 +577,29 @@ class AupIntegrationTests extends AupTestSupport {
 
   @Test
   @WithMockUser(username = "admin", roles = {"ADMIN", "USER"})
+  void aupUpdateSetsEmptyValueForRemindersIfNullAndSignatureValidityIsZero() throws Exception {
+    AupDTO aup = converter.dtoFromEntity(buildDefaultAup(clock.now()));
+
+    createAup(aup);
+
+    aup.setSignatureValidityInDays(0L);
+    aup.setAupRemindersInDays(null);
+
+    mvc
+      .perform(patch("/iam/aup").with(csrf().asHeader())
+        .contentType(APPLICATION_JSON)
+        .content(mapper.writeValueAsString(aup)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.signatureValidityInDays", equalTo(0)))
+      .andExpect(jsonPath("$.aupRemindersInDays", equalTo("")));
+
+    mvc.perform(get("/iam/aup"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.aupRemindersInDays", equalTo("")));
+  }
+
+  @Test
+  @WithMockUser(username = "admin", roles = {"ADMIN", "USER"})
   void aupUpdateRequiresEmptyOrNullRemindersIfSignatureValidityIsZero() throws Exception {
     AupDTO aup = converter.dtoFromEntity(buildDefaultAup(clock.now()));
 
